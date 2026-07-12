@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}{% if is_new %}Add Student{% else %}Edit {{ student.name }}{% endif %} — {{ SITE_NAME }}{% endblock %}
+{% block content %}
+{% if is_new %}
+<h3 class="mb-4">Add a student</h3>
+{% else %}
+<a href="{% url 'student_detail' student.student_id %}" class="btn btn-sm btn-link ps-0 mb-2"><i class="bi bi-arrow-left"></i> Back to {{ student.name }}</a>
+<h3 class="mb-4">Edit {{ student.name }}</h3>
+{% endif %}
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="card card-jc p-4">
+            <form method="post" enctype="multipart/form-data" novalidate>
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+                {% endif %}
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">{{ form.name.label }} <span class="text-danger">*</span></label>
+                        {{ form.name }}
+                        {% if form.name.errors %}<div class="text-danger small">{{ form.name.errors|join:", " }}</div>{% endif %}
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">{{ form.phone_number.label }} <span class="text-danger">*</span></label>
+                        {{ form.phone_number }}
+                        {% if form.phone_number.errors %}<div class="text-danger small">{{ form.phone_number.errors|join:", " }}</div>{% endif %}
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">{{ form.father_name.label }} <span class="text-danger">*</span></label>
+                        {{ form.father_name }}
+                        {% if form.father_name.errors %}<div class="text-danger small">{{ form.father_name.errors|join:", " }}</div>{% endif %}
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">{{ form.father_phone_number.label }} <span class="text-danger">*</span></label>
+                        {{ form.father_phone_number }}
+                        {% if form.father_phone_number.errors %}<div class="text-danger small">{{ form.father_phone_number.errors|join:", " }}</div>{% endif %}
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">{{ form.date_of_birth.label }} <span class="text-danger">*</span></label>
+                        {{ form.date_of_birth }}
+                        {% if form.date_of_birth.errors %}<div class="text-danger small">{{ form.date_of_birth.errors|join:", " }}</div>{% endif %}
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">{{ form.email.label }} <span class="text-danger">*</span></label>
+                        {{ form.email }}
+                        {% if form.email.errors %}<div class="text-danger small">{{ form.email.errors|join:", " }}</div>{% endif %}
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">{{ form.address.label }} <span class="text-danger">*</span></label>
+                    {{ form.address }}
+                    {% if form.address.errors %}<div class="text-danger small">{{ form.address.errors|join:", " }}</div>{% endif %}
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">{{ form.total_fee.label }} <span class="text-danger">*</span></label>
+                        {{ form.total_fee }}
+                        <div class="form-text">{{ form.total_fee.help_text }}</div>
+                        {% if form.total_fee.errors %}<div class="text-danger small">{{ form.total_fee.errors|join:", " }}</div>{% endif %}
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">{{ form.joined_date.label }}</label>
+                        {{ form.joined_date }}
+                        {% if form.joined_date.errors %}<div class="text-danger small">{{ form.joined_date.errors|join:", " }}</div>{% endif %}
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">{{ form.photo.label }}</label>
+                    {{ form.photo }}
+                    {% if not is_new and student.photo %}
+                        <div class="form-text">Current photo will be kept unless you choose a new file.</div>
+                    {% endif %}
+                    {% if form.photo.errors %}<div class="text-danger small">{{ form.photo.errors|join:", " }}</div>{% endif %}
+                </div>
+
+                <div class="form-check mb-4">
+                    {{ form.is_active }}
+                    <label class="form-check-label" for="{{ form.is_active.id_for_label }}">
+                        {{ form.is_active.label }} — uncheck if this student has left
+                    </label>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-check-circle"></i> {% if is_new %}Add student{% else %}Save changes{% endif %}
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

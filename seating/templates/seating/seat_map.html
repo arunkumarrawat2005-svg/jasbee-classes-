@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}Seat Map — {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<h3 class="mb-4">Seat Map</h3>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="card stat-card p-3 h-100">
+            <div class="text-muted small">Total seats</div>
+            <div class="stat-value">{{ total_seats }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card stat-card p-3 h-100">
+            <div class="text-muted small">Occupied</div>
+            <div class="stat-value text-danger">{{ occupied_seats }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card stat-card p-3 h-100">
+            <div class="text-muted small">Available</div>
+            <div class="stat-value text-success">{{ available_seats }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card stat-card p-3 h-100">
+            <div class="text-muted small">Occupancy</div>
+            <div class="stat-value">{{ occupancy_pct }}%</div>
+        </div>
+    </div>
+</div>
+
+<div class="card card-jc p-3 mb-3">
+    <div class="d-flex flex-wrap gap-3 align-items-center small mb-3">
+        <span><span class="seat-legend seat-available"></span> Available</span>
+        <span><span class="seat-legend seat-occupied"></span> Occupied</span>
+        <span class="text-muted">Click any seat for details</span>
+    </div>
+
+    <div class="seat-map-scroll">
+        <div class="seat-grid" style="grid-template-columns: repeat({{ max_col }}, minmax(46px, 1fr)); grid-template-rows: repeat({{ max_row }}, 46px);">
+            {% for seat in seats %}
+                {% with a=seat.assignment %}
+                <button type="button"
+                    class="seat-cell {% if seat.is_occupied %}seat-occupied{% else %}seat-available{% endif %}"
+                    style="grid-column: {{ seat.col }}; grid-row: {{ seat.row }};"
+                    data-bs-toggle="modal" data-bs-target="#seatModal"
+                    data-seat-number="{{ seat.seat_number }}"
+                    data-seat-id="{{ seat.id }}"
+                    data-occupied="{% if seat.is_occupied %}1{% else %}0{% endif %}"
+                    data-student-name="{% if a %}{{ a.student.name }}{% endif %}"
+                    data-student-id="{% if a %}{{ a.student.student_id }}{% endif %}"
+                    data-course="{% if a %}{{ a.course|default:'—' }}{% endif %}"
+                    data-batch="{% if a %}{{ a.batch|default:'—' }}{% endif %}"
+                    data-phone="{% if a %}{{ a.student.phone_number }}{% endif %}"
+                    data-fee-due="{% if a %}{{ a.student.amount_due }}{% endif %}"
+                    data-admission-date="{% if a %}{{ a.student.joined_date }}{% endif %}"
+                    data-student-url="{% if a %}{% url 'student_detail' a.student.student_id %}{% endif %}"
+                    data-unassign-url="{% url 'unassign_seat' seat.id %}"
+                    data-assign-url="{% url 'assign_seat' seat.id %}"
+                >{{ seat.seat_number }}</button>
+                {% endwith %}
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Seat detail modal -->
+<div class="modal fade" id="seatModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="seatModalTitle">Seat</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="seatModalOccupied" class="d-none">
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item"><strong>Name:</strong> <span id="mStudentName"></span></li>
+                        <li class="list-group-item"><strong>Student ID:</strong> <span id="mStudentId"></span></li>
+                        <li class="list-group-item"><strong>Batch:</strong> <span id="mBatch"></span></li>
+                        <li class="list-group-item"><strong>Phone:</strong> <span id="mPhone"></span></li>
+                    </ul>
+                </div>
+                <div id="seatModalAvailable" class="d-none text-center py-3">
+                    <i class="bi bi-check-circle text-success display-5"></i>
+                    <p class="mt-2 mb-0">This seat is vacant and available for assignment.</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <a id="mStudentLink" href="#" class="btn btn-outline-secondary btn-sm d-none">
+                    <i class="bi bi-person"></i> View student
+                </a>
+                <form id="mUnassignForm" method="post" class="d-none">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline-danger btn-sm">
+                        <i class="bi bi-x-circle"></i> Free this seat
+                    </button>
+                </form>
+                <a id="mAssignLink" href="#" class="btn btn-primary btn-sm d-none">
+                    <i class="bi bi-person-plus"></i> Assign student
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('seatModal').addEventListener('show.bs.modal', function (event) {
+    const btn = event.relatedTarget;
+    const occupied = btn.dataset.occupied === '1';
+
+    document.getElementById('seatModalTitle').textContent = 'Seat ' + btn.dataset.seatNumber;
+
+    const occupiedBlock = document.getElementById('seatModalOccupied');
+    const availableBlock = document.getElementById('seatModalAvailable');
+    const studentLink = document.getElementById('mStudentLink');
+    const unassignForm = document.getElementById('mUnassignForm');
+    const assignLink = document.getElementById('mAssignLink');
+
+    occupiedBlock.classList.toggle('d-none', !occupied);
+    availableBlock.classList.toggle('d-none', occupied);
+    studentLink.classList.toggle('d-none', !occupied);
+    unassignForm.classList.toggle('d-none', !occupied);
+    assignLink.classList.toggle('d-none', occupied);
+
+    if (occupied) {
+        document.getElementById('mStudentName').textContent = btn.dataset.studentName;
+        document.getElementById('mStudentId').textContent = btn.dataset.studentId;
+        document.getElementById('mBatch').textContent = btn.dataset.batch || '—';
+        document.getElementById('mPhone').textContent = btn.dataset.phone;
+        studentLink.href = btn.dataset.studentUrl;
+        unassignForm.action = btn.dataset.unassignUrl;
+    } else {
+        assignLink.href = btn.dataset.assignUrl;
+    }
+});
+</script>
+{% endblock %}

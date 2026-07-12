@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Balance Sheet — {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<h3 class="mb-4">Balance sheet</h3>
+
+<form method="get" class="row g-2 mb-4">
+    <div class="col-auto">
+        {{ form.range }}
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-outline-primary"><i class="bi bi-funnel"></i> Apply</button>
+    </div>
+    {% if start and end %}
+        <div class="col-auto d-flex align-items-center text-muted small">{{ start }} → {{ end }}</div>
+    {% endif %}
+</form>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="card stat-card p-3">
+            <div class="text-muted small">Cash</div>
+            <div class="stat-value">₹{{ cash_total }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card stat-card p-3">
+            <div class="text-muted small">Online</div>
+            <div class="stat-value">₹{{ online_total }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card stat-card p-3">
+            <div class="text-muted small">Total ({{ payment_count }} payments)</div>
+            <div class="stat-value">₹{{ grand_total }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card stat-card p-3">
+            <div class="text-muted small">Still to recover</div>
+            <div class="stat-value">₹{{ total_outstanding }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-5">
+        <div class="card card-jc p-3 h-100 d-flex align-items-center justify-content-center">
+            <canvas id="methodChart" height="220"></canvas>
+        </div>
+    </div>
+    <div class="col-md-7">
+        <div class="card card-jc p-3">
+            <h6 class="mb-3">Payments in range</h6>
+            <div class="table-responsive" style="max-height:320px;overflow:auto;">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Date</th><th>Student</th><th>Method</th><th>Amount</th></tr></thead>
+                    <tbody>
+                    {% for p in payments %}
+                        <tr>
+                            <td>{{ p.payment_date }}</td>
+                            <td>{{ p.student.name }}</td>
+                            <td><span class="badge {% if p.method == 'CASH' %}badge-cash{% else %}badge-online{% endif %}">{{ p.get_method_display }}</span></td>
+                            <td>₹{{ p.amount }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="4" class="text-center text-muted py-3">No payments in this range.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<script>
+    const ctx = document.getElementById('methodChart');
+    new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Cash', 'Online'],
+            datasets: [{
+                data: [{{ cash_total }}, {{ online_total }}],
+                backgroundColor: ['#2a9d8f', '#4361ee'],
+            }]
+        },
+        options: { plugins: { legend: { position: 'bottom' } } }
+    });
+</script>
+{% endblock %}

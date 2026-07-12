@@ -1,0 +1,130 @@
+:root {
+    --jc-navy: #14213d;
+    --jc-gold: #fca311;
+    --jc-bg: #f6f7fb;
+}
+
+body {
+    background-color: var(--jc-bg);
+}
+
+.navbar.bg-primary {
+    background-color: var(--jc-navy) !important;
+}
+
+.stat-card {
+    border: none;
+    border-radius: 0.9rem;
+    box-shadow: 0 2px 10px rgba(20, 33, 61, 0.08);
+    transition: transform .15s ease;
+}
+
+.stat-card:hover {
+    transform: translateY(-2px);
+}
+
+.stat-card .stat-value {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--jc-navy);
+}
+
+.stat-card .stat-icon {
+    font-size: 1.75rem;
+    color: var(--jc-gold);
+}
+
+.badge-cash { background-color: #2a9d8f; }
+.badge-online { background-color: #4361ee; }
+
+.table-jc thead {
+    background-color: var(--jc-navy);
+    color: #fff;
+}
+
+.card-jc {
+    border: none;
+    border-radius: 0.9rem;
+    box-shadow: 0 2px 10px rgba(20, 33, 61, 0.06);
+}
+
+.login-wrapper {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, var(--jc-navy), #1f3a63);
+}
+
+.login-card {
+    border-radius: 1rem;
+    max-width: 420px;
+    width: 100%;
+}
+
+/* Seat map */
+.seat-map-scroll {
+    overflow-x: auto;
+    padding-bottom: 0.5rem;
+}
+
+.seat-grid {
+    display: grid;
+    gap: 6px;
+    width: max-content;
+    margin: 0 auto;
+}
+
+.seat-cell {
+    width: 44px;
+    height: 44px;
+    border-radius: 0.4rem;
+    border: none;
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform .1s ease;
+}
+
+.seat-cell:hover {
+    transform: scale(1.08);
+    z-index: 1;
+}
+
+.seat-available {
+    background-color: #2a9d8f;
+}
+
+.seat-occupied {
+    background-color: #e63946;
+}
+
+.seat-legend {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    margin-right: 4px;
+    vertical-align: middle;
+}
+
+.seat-legend.seat-available {
+    background-color: #2a9d8f;
+}
+
+.seat-legend.seat-occupied {
+    background-color: #e63946;
+}
+
+.module-card {
+    transition: transform .15s ease, box-shadow .15s ease;
+    color: var(--jc-navy);
+}
+
+.module-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 18px rgba(20, 33, 61, 0.12);
+}
