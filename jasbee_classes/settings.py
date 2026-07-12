@@ -31,6 +31,10 @@ if not DEBUG and (not SECRET_KEY or SECRET_KEY == _DEV_ONLY_SECRET_KEY):
 
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["127.0.0.1", "localhost"])
 
+CSRF_TRUSTED_ORIGINS = env.list(
+    "CSRF_TRUSTED_ORIGINS",
+    default=[f"https://{host}" for host in ALLOWED_HOSTS if host not in ("127.0.0.1", "localhost")],
+)
 # ---------------------------------------------------------------------------
 # Applications
 # ---------------------------------------------------------------------------
