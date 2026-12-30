@@ -3,6 +3,7 @@ import hashlib
 import json
 import logging
 import os
+import re
 import shutil
 import stat
 import subprocess
@@ -181,20 +182,29 @@ def _pure_python_mysql_dump(dest_sql_path):
                 tables = [r[0] for r in cur.fetchall()]
 
                 for table in tables:
+                    if not re.fullmatch(r"[A-Za-z0-9_$]+", table):
+                        raise ValueError(f"Unsafe table identifier encountered during backup: {table!r}")
                     safe_table = table.replace("`", "``")
                     cur.execute(f"SHOW CREATE TABLE `{safe_table}`;")
                     create_sql = cur.fetchone()[1]
                     out.write(f"DROP TABLE IF EXISTS `{safe_table}`;\n")
                     out.write(f"{create_sql};\n\n")
 
-                    cur.execute(f"SELECT * FROM `{safe_table}`;")
+                    # safe_table is sourced from SHOW TABLES and validated against ^[A-Za-z0-9_$]+$
+                    cur.execute(f"SELECT * FROM `{safe_table}`;")  # nosec B608
                     rows = cur.fetchall()
                     if rows:
                         cur.execute(f"DESCRIBE `{safe_table}`;")
-                        col_names = [f"`{col[0].replace('`', '``')}`" for col in cur.fetchall()]
+                        col_names = []
+                        for col in cur.fetchall():
+                            raw_col = col[0]
+                            if not re.fullmatch(r"[A-Za-z0-9_$]+", raw_col):
+                                raise ValueError(f"Unsafe column identifier encountered during backup: {raw_col!r}")
+                            col_names.append(f"`{raw_col.replace('`', '``')}`")
                         cols_str = ", ".join(col_names)
 
-                        out.write(f"INSERT INTO `{safe_table}` ({cols_str}) VALUES\n")
+                        # Both safe_table and col_names are validated MySQL identifiers
+                        out.write(f"INSERT INTO `{safe_table}` ({cols_str}) VALUES\n")  # nosec B608
                         row_strings = []
                         for row in rows:
                             vals = [conn.escape(v) for v in row]

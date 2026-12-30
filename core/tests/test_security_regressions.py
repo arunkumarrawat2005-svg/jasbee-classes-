@@ -25,6 +25,7 @@ from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
+from django.core.management.utils import get_random_secret_key
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
@@ -505,7 +506,7 @@ class Phase6ClosureTests(TestCase):
 
     def test_backup_encryption_key_invalid_or_reused_secret_rejected_at_startup(self):
         """Phase 6B: Invalid or reused BACKUP_ENCRYPTION_KEY raises ImproperlyConfigured."""
-        secret = "xK9pL2mQ8vR4nT6wY1zA3bC5dE7fG0hJ2kL4mN6pQ8rS0tU2vW4xY6z"
+        secret = get_random_secret_key()
         for bad_key in ("not-a-valid-fernet-key", secret):
             env = os.environ.copy()
             env.pop("DJANGO_TEST", None)
