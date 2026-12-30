@@ -609,3 +609,24 @@ class Phase6ClosureTests(TestCase):
         Session.objects.all().delete()
         self.assertEqual(Session.objects.count(), 0)
 
+    def test_login_redirect_rejects_external_or_scheme_relative_paths(self):
+        """CI Semgrep fix: LoginRequiredMiddleware validates and encodes the next URL."""
+        from django.contrib.auth.models import AnonymousUser
+        from django.test import RequestFactory
+        from core.middleware import LoginRequiredMiddleware
+
+        c = Client()
+        ok_resp = c.get("/students/")
+        self.assertEqual(ok_resp.status_code, 302)
+        self.assertEqual(ok_resp["Location"], "/accounts/login/?next=/students/")
+
+        rf = RequestFactory()
+        mw = LoginRequiredMiddleware(lambda r: None)
+        req = rf.get("/")
+        req.user = AnonymousUser()
+        req.path = "//evil.example/phish"
+        bad_resp = mw(req)
+        self.assertEqual(bad_resp.status_code, 302)
+        self.assertEqual(bad_resp["Location"], "/accounts/login/")
+
+

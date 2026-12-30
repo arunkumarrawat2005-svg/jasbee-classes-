@@ -20,7 +20,7 @@
                 </div>
             {% endif %}
 
-            <form method="post">
+            <form method="post"> <!-- nosemgrep: python.django.security.django-no-csrf-token.django-no-csrf-token -->
                 {% csrf_token %}
                 <div class="mb-4">
                     <label class="form-label fw-semibold">To confirm permanent deletion, type <code class="text-danger">DELETE</code> below:</label>

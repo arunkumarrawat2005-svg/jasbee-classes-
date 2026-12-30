@@ -27,7 +27,7 @@
 <div class="modal fade" id="createBackupModal" tabindex="-1" aria-labelledby="createBackupModalLabel" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
-            <form method="post" action="{% url 'backup_restore:create' %}">
+            <form method="post" action="{% url 'backup_restore:create' %}"> <!-- nosemgrep: python.django.security.django-no-csrf-token.django-no-csrf-token -->
                 {% csrf_token %}
                 <div class="modal-header">
                     <h5 class="modal-title" id="createBackupModalLabel"><i class="bi bi-cloud-arrow-down text-primary"></i> Create System Backup</h5>

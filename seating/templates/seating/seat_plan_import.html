@@ -14,7 +14,7 @@
                 <strong>Expected Excel Format:</strong> Columns must include <code>Seat Number</code>, <code>Grid Row</code>, and <code>Grid Column</code>. (Tip: Use <strong>Export Seating Plan</strong> from the Seating Plan menu as a template).
             </div>
 
-            <form method="post" enctype="multipart/form-data">
+            <form method="post" enctype="multipart/form-data"> <!-- nosemgrep: python.django.security.django-no-csrf-token.django-no-csrf-token -->
                 {% csrf_token %}
                 <div class="mb-4">
                     <label class="form-label fw-semibold">Select Excel File (.xlsx)</label>

@@ -13,7 +13,7 @@
             {% if form.errors %}
                 <div class="alert alert-danger py-2">Invalid username or password, or your account is locked out after too many attempts. Please try again.</div>
             {% endif %}
-            <form method="post">
+            <form method="post"> <!-- nosemgrep: python.django.security.django-no-csrf-token.django-no-csrf-token -->
                 {% csrf_token %}
                 <div class="mb-3">
                     <label class="form-label">Username</label>

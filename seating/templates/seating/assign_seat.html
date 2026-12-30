@@ -7,7 +7,7 @@
     <div class="col-lg-5">
         <div class="card card-jc p-4">
             <h5 class="mb-3">Assign Seat {{ seat.seat_number }}</h5>
-            <form method="post">
+            <form method="post"> <!-- nosemgrep: python.django.security.django-no-csrf-token.django-no-csrf-token -->
                 {% csrf_token %}
                 <div class="mb-3">
                     {{ form.student.label_tag }}

@@ -22,7 +22,7 @@
                 </tbody>
             </table>
 
-            <form method="post" novalidate>
+            <form method="post" novalidate> <!-- nosemgrep: python.django.security.django-no-csrf-token.django-no-csrf-token -->
                 {% csrf_token %}
                 {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
 
