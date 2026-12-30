@@ -63,7 +63,7 @@ def _connect_auth_password_logging():
             return
         old_hash = _previous_hashes.pop(instance.pk, None)
         if old_hash is not None and old_hash != instance.password:
-            logger.warning("USER credentials updated username=%s", instance.get_username())
+            logger.warning("USER sign-in changed username=%s", instance.get_username())
 
 
 def _connect_crud_logging():
