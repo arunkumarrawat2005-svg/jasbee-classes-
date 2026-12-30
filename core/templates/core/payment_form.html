@@ -1,71 +1,68 @@
 {% extends "base.html" %}
 {% block title %}{% if is_new %}Record Payment{% else %}Edit Payment{% endif %} — {{ SITE_NAME }}{% endblock %}
-{% block content %}
-{% if not is_new %}
-<a href="{% url 'payment_list' %}" class="btn btn-sm btn-link ps-0 mb-2"><i class="bi bi-arrow-left"></i> Back to payments</a>
-{% endif %}
-<h3 class="mb-4">{% if is_new %}Record a payment{% else %}Edit payment{% endif %}</h3>
 
-<div class="row g-3">
-    <div class="col-lg-5">
-        <div class="card card-jc p-3">
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <a href="{% url 'payment_list' %}" class="btn btn-sm btn-link ps-0 mb-2"><i class="bi bi-arrow-left"></i> Back to Payment History</a>
+
+        <div class="card card-jc p-4">
+            <h4 class="fw-bold mb-3">
+                {% if is_new %}
+                    <i class="bi bi-cash-coin text-success"></i> Record New Payment
+                {% else %}
+                    <i class="bi bi-pencil-square text-primary"></i> Edit Payment #{{ payment.receipt_number }}
+                {% endif %}
+            </h4>
+
             <form method="post">
                 {% csrf_token %}
                 <div class="mb-3">
-                    {{ form.student.label_tag }}
+                    <label class="form-label fw-semibold">Student</label>
                     {{ form.student }}
                     {% if form.student.errors %}<div class="text-danger small">{{ form.student.errors|join:", " }}</div>{% endif %}
                 </div>
+
                 <div class="mb-3">
-                    {{ form.amount.label_tag }}
-                    {{ form.amount }}
-                    {% if form.amount.errors %}<div class="text-danger small">{{ form.amount.errors|join:", " }}</div>{% endif %}
+                    <label class="form-label fw-semibold">Allocation (Billing Cycle)</label>
+                    {{ form.fee_cycle }}
+                    <div class="form-text">Default: Automatically allocates payment towards the student's oldest unpaid cycles first.</div>
+                    {% if form.fee_cycle.errors %}<div class="text-danger small">{{ form.fee_cycle.errors|join:", " }}</div>{% endif %}
                 </div>
-                <div class="mb-3">
-                    {{ form.method.label_tag }}
-                    {{ form.method }}
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Payment Amount (₹)</label>
+                        {{ form.amount }}
+                        {% if form.amount.errors %}<div class="text-danger small">{{ form.amount.errors|join:", " }}</div>{% endif %}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Payment Mode</label>
+                        {{ form.method }}
+                        {% if form.method.errors %}<div class="text-danger small">{{ form.method.errors|join:", " }}</div>{% endif %}
+                    </div>
                 </div>
+
                 <div class="mb-3">
-                    {{ form.payment_date.label_tag }}
+                    <label class="form-label fw-semibold">Payment Date</label>
                     {{ form.payment_date }}
                     {% if form.payment_date.errors %}<div class="text-danger small">{{ form.payment_date.errors|join:", " }}</div>{% endif %}
                 </div>
-                <div class="mb-3">
-                    {{ form.reference_note.label_tag }}
+
+                <div class="mb-4">
+                    <label class="form-label fw-semibold">Reference / Receipt Note</label>
                     {{ form.reference_note }}
+                    <div class="form-text">Optional transaction ID, cheque number, or internal note.</div>
                 </div>
-                <button type="submit" class="btn btn-primary w-100">
-                    <i class="bi bi-check-circle"></i> {% if is_new %}Save payment{% else %}Save changes{% endif %}
-                </button>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-success w-100 py-2">
+                        <i class="bi bi-check-circle"></i> {% if is_new %}Save Payment &amp; Issue Receipt{% else %}Save Changes{% endif %}
+                    </button>
+                    <a href="{% url 'payment_list' %}" class="btn btn-outline-secondary py-2">Cancel</a>
+                </div>
             </form>
         </div>
-    </div>
-
-    <div class="col-lg-7">
-        {% if is_new %}
-        <div class="card card-jc p-3">
-            <h6 class="mb-3"><i class="bi bi-clock-history"></i> Recently recorded</h6>
-            {% if recent %}
-            <div class="table-responsive">
-                <table class="table table-sm mb-0">
-                    <thead><tr><th>Student</th><th>Amount</th><th>Method</th><th>Date</th></tr></thead>
-                    <tbody>
-                    {% for p in recent %}
-                        <tr>
-                            <td>{{ p.student.name }}</td>
-                            <td>₹{{ p.amount }}</td>
-                            <td><span class="badge {% if p.method == 'CASH' %}badge-cash{% else %}badge-online{% endif %}">{{ p.get_method_display }}</span></td>
-                            <td>{{ p.payment_date }}</td>
-                        </tr>
-                    {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-            {% else %}
-                <p class="text-muted small mb-0">No payments recorded yet.</p>
-            {% endif %}
-        </div>
-        {% endif %}
     </div>
 </div>
 {% endblock %}

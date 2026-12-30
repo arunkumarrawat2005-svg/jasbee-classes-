@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Fee Cycles & Dues Report — {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+        <a href="{% url 'reports_hub' %}" class="btn btn-sm btn-link ps-0 mb-1"><i class="bi bi-arrow-left"></i> Back to Reports</a>
+        <h3 class="mb-0 fw-bold">Fee Cycles &amp; Dues Report</h3>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'report_fees' %}?export=csv" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-download"></i> Export as CSV
+        </a>
+    </div>
+</div>
+
+<!-- Summary Metrics -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card stat-card p-3">
+            <div class="text-muted small">Total Fees Billed</div>
+            <div class="stat-value text-primary">₹{{ total_billed }}</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card stat-card p-3">
+            <div class="text-muted small">Total Collections</div>
+            <div class="stat-value text-success">₹{{ total_paid }}</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card stat-card p-3">
+            <div class="text-muted small">Total Outstanding Dues</div>
+            <div class="stat-value text-danger">₹{{ total_due }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="card card-jc p-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Student ID</th>
+                    <th>Student Name</th>
+                    <th>Cycle Start</th>
+                    <th>Cycle End</th>
+                    <th>Fee Billed</th>
+                    <th>Paid</th>
+                    <th>Due</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in cycles %}
+                <tr>
+                    <td class="font-monospace small">{{ c.student.student_id }}</td>
+                    <td class="fw-semibold">{{ c.student.name }}</td>
+                    <td class="small">{{ c.cycle_start|date:"d M Y" }}</td>
+                    <td class="small">{{ c.cycle_end|date:"d M Y" }}</td>
+                    <td class="fw-semibold">₹{{ c.fee_amount }}</td>
+                    <td class="text-success">₹{{ c.paid_amount }}</td>
+                    <td class="fw-bold {% if c.due_amount > 0 %}text-danger{% else %}text-muted{% endif %}">₹{{ c.due_amount }}</td>
+                    <td>
+                        <span class="badge {% if c.financial_status == 'PAID' %}bg-success{% elif c.financial_status == 'OVERDUE' %}bg-danger{% else %}bg-warning text-dark{% endif %}">
+                            {{ c.get_financial_status_display }}
+                        </span>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="8" class="text-center text-muted py-4">No billing cycles recorded.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

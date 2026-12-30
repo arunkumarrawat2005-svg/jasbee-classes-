@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Removed Cycles — {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+        <a href="{% url 'fee_cycles' %}" class="btn btn-sm btn-link ps-0 mb-1"><i class="bi bi-arrow-left"></i> Back to Fee Cycles</a>
+        <h3 class="mb-0 fw-bold"><i class="bi bi-trash3 text-danger"></i> Removed (Soft-Deleted) Cycles</h3>
+        <p class="text-muted small mb-0">These billing cycles were removed from active student accounts. You can restore them or permanently purge them.</p>
+    </div>
+</div>
+
+<div class="card card-jc p-3">
+    {% if cycles %}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Student</th>
+                    <th>Cycle Dates</th>
+                    <th>Fee Amount</th>
+                    <th>Paid Amount</th>
+                    <th>Remaining Due</th>
+                    <th>Removed Date</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in cycles %}
+                <tr>
+                    <td>
+                        <a href="{% url 'student_detail' c.student.student_id %}" class="fw-semibold text-decoration-none">
+                            {{ c.student.name }}
+                        </a>
+                        <div class="small text-muted">{{ c.student.student_id }}</div>
+                    </td>
+                    <td class="small">{{ c.cycle_start|date:"d M Y" }} to {{ c.cycle_end|date:"d M Y" }}</td>
+                    <td class="fw-semibold">₹{{ c.fee_amount }}</td>
+                    <td class="text-success">₹{{ c.paid_amount }}</td>
+                    <td class="text-danger">₹{{ c.due_amount }}</td>
+                    <td class="small text-muted">{{ c.deleted_at|date:"d M Y, h:i A"|default:"—" }}</td>
+                    <td class="text-end text-nowrap">
+                        <form method="post" action="{% url 'fee_cycle_restore' c.pk %}" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-outline-success" title="Restore back to active cycles">
+                                <i class="bi bi-arrow-counterclockwise"></i> Restore
+                            </button>
+                        </form>
+                        <a href="{% url 'fee_cycle_purge' c.pk %}" class="btn btn-sm btn-danger" title="Permanently Delete">
+                            <i class="bi bi-x-circle"></i> Permanent Delete
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+        <div class="text-center py-5 text-muted">
+            <i class="bi bi-trash text-secondary display-4"></i>
+            <h5 class="mt-3">No Removed Cycles</h5>
+            <p class="mb-0">There are currently no soft-deleted fee cycles in the recycle bin.</p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

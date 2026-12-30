@@ -5,39 +5,199 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}{{ SITE_NAME }}{% endblock %}</title>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="icon" type="image/png" href="{% static 'core/img/favicon.png' %}">
+    <link rel="manifest" href="{% static 'core/manifest.json' %}">
+    <meta name="theme-color" content="#1e3a8a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" crossorigin="anonymous">
     <link href="{% static 'core/css/custom.css' %}" rel="stylesheet">
+    <style>
+        :root {
+            --jc-primary: #1e3a8a;
+            --jc-primary-hover: #1e40af;
+            --jc-bg: #f8fafc;
+            --jc-card-bg: #ffffff;
+            --jc-border: #e2e8f0;
+        }
+        body {
+            background-color: var(--jc-bg);
+            color: #1e293b;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .navbar-brand {
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+        .nav-link {
+            font-weight: 500;
+            padding: 0.5rem 0.85rem !important;
+            border-radius: 6px;
+            transition: all 0.15s ease-in-out;
+        }
+        .nav-link:hover, .nav-link.active {
+            background-color: rgba(255, 255, 255, 0.15);
+        }
+        .dropdown-item {
+            font-weight: 500;
+            padding: 0.5rem 1rem;
+        }
+        .card-jc {
+            background: var(--jc-card-bg);
+            border: 1px solid var(--jc-border);
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            transition: box-shadow 0.2s ease;
+        }
+        .stat-card {
+            background: #ffffff;
+            border: 1px solid var(--jc-border);
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+        }
+        .stat-value {
+            font-size: 1.6rem;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+        .kpi-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+        }
+        .kpi-icon-primary { background: #eff6ff; color: #2563eb; }
+        .kpi-icon-success { background: #f0fdf4; color: #16a34a; }
+        .kpi-icon-warning { background: #fefce8; color: #ca8a04; }
+        .kpi-icon-danger { background: #fef2f2; color: #dc2626; }
+        .badge-cash { background-color: #10b981; }
+        .badge-online { background-color: #6366f1; }
+        main { flex: 1; }
+    </style>
+    {% block extra_css %}{% endblock %}
 </head>
 <body>
 
 {% if user.is_authenticated %}
-<nav class="navbar navbar-expand-lg navbar-dark bg-primary sticky-top shadow-sm">
-    <div class="container-fluid">
-        <a class="navbar-brand fw-semibold" href="{% url 'dashboard' %}">
-            <i class="bi bi-mortarboard-fill me-1"></i>{{ SITE_NAME }}
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary sticky-top shadow-sm py-2">
+    <div class="container-fluid px-3 px-md-4">
+        <a class="navbar-brand d-flex align-items-center gap-2" href="{% url 'dashboard' %}">
+            {% if SITE_LOGO %}
+                <img src="{{ SITE_LOGO.url }}" alt="{{ SITE_NAME }}" class="rounded bg-white p-1" style="height: 32px; width: auto; object-fit: contain;">
+            {% else %}
+                <i class="bi bi-mortarboard-fill fs-4"></i>
+            {% endif %}
+            {{ SITE_NAME }}
         </a>
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMain">
+        <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navMain">
             <span class="navbar-toggler-icon"></span>
         </button>
         <div class="collapse navbar-collapse" id="navMain">
-            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-                <li class="nav-item"><a class="nav-link" href="{% url 'dashboard' %}"><i class="bi bi-speedometer2"></i> Dashboard</a></li>
-                <li class="nav-item"><a class="nav-link" href="{% url 'student_list' %}"><i class="bi bi-people"></i> Students</a></li>
-                <li class="nav-item"><a class="nav-link" href="{% url 'payment_list' %}"><i class="bi bi-cash-coin"></i> Payments</a></li>
-                <li class="nav-item"><a class="nav-link" href="{% url 'seat_map' %}"><i class="bi bi-grid-3x3-gap"></i> Seat Map</a></li>
-                <li class="nav-item"><a class="nav-link" href="{% url 'reminder_log' %}"><i class="bi bi-envelope-paper"></i> Reminders</a></li>
-                <li class="nav-item"><a class="nav-link" href="{% url 'balance_sheet' %}"><i class="bi bi-graph-up"></i> Reports</a></li>
-                {% if user.is_superuser %}
-                <li class="nav-item"><a class="nav-link" href="/admin/"><i class="bi bi-shield-lock"></i> Django Admin</a></li>
-                {% endif %}
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0 gap-1">
+                <!-- 1. Dashboard -->
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'dashboard' %}">
+                        <i class="bi bi-speedometer2"></i> Dashboard
+                    </a>
+                </li>
+
+                <!-- 2. Students -->
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                        <i class="bi bi-people"></i> Students
+                    </a>
+                    <ul class="dropdown-menu shadow border-0">
+                        <li><a class="dropdown-item" href="{% url 'student_list' %}"><i class="bi bi-list-ul me-2"></i> All Students</a></li>
+                        <li><a class="dropdown-item" href="{% url 'student_create' %}"><i class="bi bi-person-plus me-2"></i> Add New Student</a></li>
+                    </ul>
+                </li>
+
+                <!-- 3. Fees & Payments -->
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                        <i class="bi bi-cash-stack"></i> Fees &amp; Payments
+                    </a>
+                    <ul class="dropdown-menu shadow border-0">
+                        <li><a class="dropdown-item" href="{% url 'current_fees' %}"><i class="bi bi-calendar-event me-2"></i> Current Fees</a></li>
+                        <li><a class="dropdown-item" href="{% url 'due_payments' %}"><i class="bi bi-exclamation-circle me-2 text-warning"></i> Due Payments</a></li>
+                        <li><a class="dropdown-item" href="{% url 'record_payment' %}"><i class="bi bi-cash-coin me-2 text-success"></i> Record Payment</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" href="{% url 'payment_list' %}"><i class="bi bi-receipt me-2"></i> Payment History</a></li>
+                        <li><a class="dropdown-item" href="{% url 'fee_cycles' %}"><i class="bi bi-arrow-repeat me-2"></i> Fee Cycles</a></li>
+                        <li><a class="dropdown-item" href="{% url 'removed_cycles' %}"><i class="bi bi-trash3 me-2 text-muted"></i> Removed Cycles</a></li>
+                    </ul>
+                </li>
+
+                <!-- 4. Attendance -->
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                        <i class="bi bi-calendar-check"></i> Attendance
+                    </a>
+                    <ul class="dropdown-menu shadow border-0">
+                        <li><a class="dropdown-item" href="{% url 'attendance:mark' %}"><i class="bi bi-check2-square me-2"></i> Mark Daily Attendance</a></li>
+                        <li><a class="dropdown-item" href="{% url 'attendance:list' %}"><i class="bi bi-journal-text me-2"></i> Attendance Log</a></li>
+                        <li><a class="dropdown-item" href="{% url 'attendance:monthly_report' %}"><i class="bi bi-bar-chart me-2"></i> Monthly Report</a></li>
+                    </ul>
+                </li>
+
+                <!-- 5. Seating Plan -->
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                        <i class="bi bi-grid-3x3-gap"></i> Seating Plan
+                    </a>
+                    <ul class="dropdown-menu shadow border-0">
+                        <li><a class="dropdown-item" href="{% url 'seat_map' %}"><i class="bi bi-grid-3x3-gap-fill me-2"></i> Visual Seat Map</a></li>
+                        <li><a class="dropdown-item" href="{% url 'seat_plan_export' %}"><i class="bi bi-file-earmark-spreadsheet me-2"></i> Export Seating Plan</a></li>
+                        <li><a class="dropdown-item" href="{% url 'seat_plan_import' %}"><i class="bi bi-upload me-2"></i> Import Seating Plan</a></li>
+                    </ul>
+                </li>
+
+                <!-- 6. Reports -->
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                        <i class="bi bi-file-earmark-bar-graph"></i> Reports
+                    </a>
+                    <ul class="dropdown-menu shadow border-0">
+                        <li><a class="dropdown-item" href="{% url 'reports_hub' %}"><i class="bi bi-grid me-2"></i> Reports Center</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" href="{% url 'report_students' %}"><i class="bi bi-people me-2"></i> Student Report</a></li>
+                        <li><a class="dropdown-item" href="{% url 'report_fees' %}"><i class="bi bi-wallet2 me-2"></i> Fee &amp; Dues Report</a></li>
+                        <li><a class="dropdown-item" href="{% url 'balance_sheet' %}"><i class="bi bi-cash-coin me-2"></i> Collections &amp; Payments</a></li>
+                        <li><a class="dropdown-item" href="{% url 'attendance:monthly_report' %}"><i class="bi bi-calendar-check me-2"></i> Attendance Report</a></li>
+                        <li><a class="dropdown-item" href="{% url 'reminder_log' %}"><i class="bi bi-bell me-2"></i> Reminder Log</a></li>
+                    </ul>
+                </li>
+
+                <!-- 7. Settings -->
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                        <i class="bi bi-gear"></i> Settings
+                    </a>
+                    <ul class="dropdown-menu shadow border-0">
+                        <li><a class="dropdown-item" href="{% url 'reminder_settings' %}"><i class="bi bi-bell-fill me-2 text-warning"></i> Reminder Settings</a></li>
+                        <li><a class="dropdown-item" href="{% url 'backup_restore:dashboard' %}"><i class="bi bi-database-check me-2 text-primary"></i> Database &amp; Backup</a></li>
+                        <li><a class="dropdown-item" href="{% url 'system_settings' %}"><i class="bi bi-sliders me-2"></i> System Settings</a></li>
+                    </ul>
+                </li>
             </ul>
-            <ul class="navbar-nav">
-                <li class="nav-item"><span class="nav-link text-white-50">{{ user.get_username }}</span></li>
+
+            <ul class="navbar-nav align-items-center gap-2">
+                <li class="nav-item">
+                    <span class="badge bg-light text-primary px-3 py-2 fw-semibold">
+                        <i class="bi bi-person-circle me-1"></i> {{ user.get_username }}
+                    </span>
+                </li>
                 <li class="nav-item">
                     <form method="post" action="{% url 'logout' %}" class="d-inline">
                         {% csrf_token %}
-                        <button type="submit" class="btn btn-sm btn-outline-light ms-2">
+                        <button type="submit" class="btn btn-sm btn-outline-light">
                             <i class="bi bi-box-arrow-right"></i> Logout
                         </button>
                     </form>
@@ -51,7 +211,7 @@
 <main class="container-fluid px-3 px-md-4 py-4">
     {% if messages %}
         {% for message in messages %}
-            <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
+            <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show shadow-sm" role="alert">
                 {{ message }}
                 <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
             </div>
@@ -61,11 +221,13 @@
     {% block content %}{% endblock %}
 </main>
 
-<footer class="text-center text-muted small py-4">
-    &copy; {% now "Y" %} {{ SITE_NAME }}. All rights reserved.
+<footer class="text-center text-muted small py-3 mt-auto bg-white border-top">
+    <div class="container-fluid">
+        &copy; {% now "Y" %} {{ SITE_NAME }}. All operational data securely managed locally.
+    </div>
 </footer>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/5.3.3/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
 {% block extra_js %}{% endblock %}
 </body>
 </html>

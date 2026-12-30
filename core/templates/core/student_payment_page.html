@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block title %}Record Payment — {{ student.name }} — {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 no-print">
+    <a href="{% url 'student_detail' student.student_id %}" class="btn btn-sm btn-link ps-0">
+        <i class="bi bi-arrow-left"></i> Back to {{ student.name }} Profile
+    </a>
+</div>
+
+<div class="row g-3">
+    <!-- Left Column: Student Financial Status & Fee Cycles -->
+    <div class="col-lg-7">
+        <!-- Balance Summary Card -->
+        <div class="card card-jc p-3 mb-3">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div>
+                    <h5 class="mb-0 fw-bold">{{ student.name }}</h5>
+                    <span class="text-muted small">{{ student.student_id }} &bull; {{ student.phone_number }}</span>
+                </div>
+                <div>
+                    {% if student.total_outstanding_due > 0 %}
+                        <span class="badge {% if student.payment_status == 'OVERDUE' %}bg-danger{% else %}bg-warning text-dark{% endif %} fs-6">
+                            {{ student.get_payment_status_display }}: ₹{{ student.total_outstanding_due }}
+                        </span>
+                    {% else %}
+                        <span class="badge bg-success fs-6">Fully Paid</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="row text-center mb-2">
+                <div class="col-4">
+                    <div class="text-muted small">Total Paid</div>
+                    <div class="fs-5 fw-semibold text-success">₹{{ student.total_paid }}</div>
+                </div>
+                <div class="col-4">
+                    <div class="text-muted small">Current Cycle Due</div>
+                    <div class="fs-5 fw-semibold text-warning">₹{{ student.current_cycle_due }}</div>
+                </div>
+                <div class="col-4">
+                    <div class="text-muted small">Total Outstanding</div>
+                    <div class="fs-5 fw-bold text-danger">₹{{ student.total_outstanding_due }}</div>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2 mt-2 no-print">
+                {% if student.total_outstanding_due > 0 %}
+                    <a href="{% url 'cancel_due' student.student_id %}" class="btn btn-sm btn-outline-warning text-dark">
+                        <i class="bi bi-x-circle"></i> Waive / Cancel Due
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Billing Cycles -->
+        <div class="card card-jc p-3 mb-3">
+            <h6 class="mb-2 fw-bold"><i class="bi bi-arrow-repeat text-primary"></i> Billing Cycles</h6>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0 align-middle">
+                    <thead>
+                        <tr>
+                            <th>Cycle Dates</th>
+                            <th>Fee</th>
+                            <th>Paid</th>
+                            <th>Due</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in fee_cycles %}
+                        <tr class="{% if c.due_amount <= 0 %}text-muted{% endif %}">
+                            <td class="small">{{ c.cycle_start|date:"d M Y" }} to {{ c.cycle_end|date:"d M Y" }}</td>
+                            <td>₹{{ c.fee_amount }}</td>
+                            <td class="text-success">₹{{ c.paid_amount }}</td>
+                            <td>
+                                {% if c.due_amount > 0 %}
+                                    <span class="badge bg-warning text-dark">₹{{ c.due_amount }}</span>
+                                {% else %}
+                                    <span class="badge bg-success">Paid</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="badge {% if c.financial_status == 'PAID' %}bg-success{% elif c.financial_status == 'OVERDUE' %}bg-danger{% else %}bg-warning text-dark{% endif %}">
+                                    {{ c.get_financial_status_display }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="5" class="text-center text-muted py-2">No billing cycles recorded.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Payment History -->
+        <div class="card card-jc p-3">
+            <h6 class="mb-2 fw-bold"><i class="bi bi-receipt text-primary"></i> Payment Records</h6>
+            {% if payments %}
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0 align-middle">
+                    <thead>
+                        <tr>
+                            <th>Receipt #</th>
+                            <th>Date</th>
+                            <th>Amount</th>
+                            <th>Method</th>
+                            <th>Cycle</th>
+                            <th class="no-print text-end">Receipt</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in payments %}
+                        <tr>
+                            <td class="small font-monospace">{{ p.receipt_number }}</td>
+                            <td class="small">{{ p.payment_date|date:"d M Y" }}</td>
+                            <td class="fw-semibold text-success">₹{{ p.amount }}</td>
+                            <td><span class="badge {% if p.method == 'CASH' %}badge-cash{% else %}badge-online{% endif %} text-white">{{ p.get_method_display }}</span></td>
+                            <td class="small text-muted">{{ p.fee_cycle|default:"Auto" }}</td>
+                            <td class="no-print text-end">
+                                <a href="{% url 'payment_receipt' p.id %}" class="btn btn-sm btn-outline-secondary" title="Print"><i class="bi bi-printer"></i></a>
+                                <a href="{% url 'payment_receipt_pdf' p.id %}" class="btn btn-sm btn-outline-primary" title="Download PDF"><i class="bi bi-file-earmark-pdf"></i></a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+                <p class="text-muted small mb-0">No payments recorded yet.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Right Column: Record Payment Form -->
+    <div class="col-lg-5 no-print">
+        <div class="card card-jc p-4 sticky-top" style="top: 80px;">
+            <h5 class="fw-bold mb-3"><i class="bi bi-cash-coin text-success"></i> Collect Payment</h5>
+            <form method="post">
+                {% csrf_token %}
+                {{ form.student }}
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Billing Cycle Allocation</label>
+                    {{ form.fee_cycle }}
+                    <div class="form-text">Leave as "Auto-allocate" to apply towards oldest unpaid cycles first.</div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Payment Amount (₹)</label>
+                    {{ form.amount }}
+                    {% if form.amount.errors %}<div class="text-danger small">{{ form.amount.errors|join:", " }}</div>{% endif %}
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Payment Method</label>
+                    {{ form.method }}
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Payment Date</label>
+                    {{ form.payment_date }}
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label fw-semibold">Reference Note / Transaction ID</label>
+                    {{ form.reference_note }}
+                </div>
+
+                <button type="submit" class="btn btn-success w-100 py-2 fs-6 fw-semibold">
+                    <i class="bi bi-check-circle-fill"></i> Save Payment &amp; Issue Receipt
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

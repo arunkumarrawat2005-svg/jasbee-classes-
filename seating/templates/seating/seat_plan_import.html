@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Import Seating Plan — {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <a href="{% url 'seat_map' %}" class="btn btn-sm btn-link ps-0 mb-2"><i class="bi bi-arrow-left"></i> Back to Visual Seat Map</a>
+
+        <div class="card card-jc p-4">
+            <h4 class="mb-3"><i class="bi bi-upload text-primary"></i> Import Seating Plan (.xlsx)</h4>
+            <p class="text-muted small mb-3">Upload an Excel spreadsheet with seat layout coordinates. This updates grid positions and adds any new seats while safely preserving all current student seat assignments.</p>
+
+            <div class="alert alert-info small mb-4">
+                <strong>Expected Excel Format:</strong> Columns must include <code>Seat Number</code>, <code>Grid Row</code>, and <code>Grid Column</code>. (Tip: Use <strong>Export Seating Plan</strong> from the Seating Plan menu as a template).
+            </div>
+
+            <form method="post" enctype="multipart/form-data"> <!-- nosemgrep: python.django.security.django-no-csrf-token.django-no-csrf-token -->
+                {% csrf_token %}
+                <div class="mb-4">
+                    <label class="form-label fw-semibold">Select Excel File (.xlsx)</label>
+                    <input type="file" name="excel_file" accept=".xlsx,.xls" class="form-control form-control-lg" required>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary w-100 py-2">
+                        <i class="bi bi-check2-circle"></i> Validate &amp; Import Seating Plan
+                    </button>
+                    <a href="{% url 'seat_map' %}" class="btn btn-outline-secondary py-2">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

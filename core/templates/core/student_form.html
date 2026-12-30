@@ -1,4 +1,7 @@
 {% extends "base.html" %}
+{% block extra_css %}
+<link href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css" rel="stylesheet" crossorigin="anonymous">
+{% endblock %}
 {% block title %}{% if is_new %}Add Student{% else %}Edit {{ student.name }}{% endif %} — {{ SITE_NAME }}{% endblock %}
 {% block content %}
 {% if is_new %}
@@ -38,7 +41,7 @@
                         {% if form.father_name.errors %}<div class="text-danger small">{{ form.father_name.errors|join:", " }}</div>{% endif %}
                     </div>
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">{{ form.father_phone_number.label }} <span class="text-danger">*</span></label>
+                        <label class="form-label">{{ form.father_phone_number.label }} <span class="text-muted small">(optional)</span></label>
                         {{ form.father_phone_number }}
                         {% if form.father_phone_number.errors %}<div class="text-danger small">{{ form.father_phone_number.errors|join:", " }}</div>{% endif %}
                     </div>
@@ -51,8 +54,9 @@
                         {% if form.date_of_birth.errors %}<div class="text-danger small">{{ form.date_of_birth.errors|join:", " }}</div>{% endif %}
                     </div>
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">{{ form.email.label }} <span class="text-danger">*</span></label>
+                        <label class="form-label">{{ form.email.label }} <span class="text-muted small">(optional)</span></label>
                         {{ form.email }}
+                        <div class="form-text">Needed only if you want to send this student email reminders.</div>
                         {% if form.email.errors %}<div class="text-danger small">{{ form.email.errors|join:", " }}</div>{% endif %}
                     </div>
                 </div>
@@ -63,15 +67,43 @@
                     {% if form.address.errors %}<div class="text-danger small">{{ form.address.errors|join:", " }}</div>{% endif %}
                 </div>
 
-                <div class="row">
-                    <div class="col-md-6 mb-3">
-                        <label class="form-label">{{ form.total_fee.label }} <span class="text-danger">*</span></label>
-                        {{ form.total_fee }}
-                        <div class="form-text">{{ form.total_fee.help_text }}</div>
-                        {% if form.total_fee.errors %}<div class="text-danger small">{{ form.total_fee.errors|join:", " }}</div>{% endif %}
+                <div class="card bg-light border-0 p-3 mb-3">
+                    <h6 class="text-primary fw-bold mb-2"><i class="bi bi-grid-3x3-gap"></i> Study-Library Seat Allocation (Optional)</h6>
+                    <div class="row">
+                        <div class="col-md-4 mb-2">
+                            <label class="form-label">{{ form.assigned_seat.label }}</label>
+                            {{ form.assigned_seat }}
+                            {% if form.assigned_seat.errors %}<div class="text-danger small">{{ form.assigned_seat.errors|join:", " }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-4 mb-2">
+                            <label class="form-label">{{ form.course.label }}</label>
+                            {{ form.course }}
+                            {% if form.course.errors %}<div class="text-danger small">{{ form.course.errors|join:", " }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-4 mb-2">
+                            <label class="form-label">{{ form.batch.label }}</label>
+                            {{ form.batch }}
+                            {% if form.batch.errors %}<div class="text-danger small">{{ form.batch.errors|join:", " }}</div>{% endif %}
+                        </div>
                     </div>
-                    <div class="col-md-6 mb-3">
-                        <label class="form-label">{{ form.joined_date.label }}</label>
+                    <div class="form-text mt-1 text-muted">You can assign an empty seat now or allocate/change seats anytime from the Seating Plan.</div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">{{ form.default_monthly_fee.label }} <span class="text-danger">*</span></label>
+                        {{ form.default_monthly_fee }}
+                        <div class="form-text">{{ form.default_monthly_fee.help_text }}</div>
+                        {% if form.default_monthly_fee.errors %}<div class="text-danger small">{{ form.default_monthly_fee.errors|join:", " }}</div>{% endif %}
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">{{ form.custom_cycle_days.label }} <span class="text-muted small">(optional)</span></label>
+                        {{ form.custom_cycle_days }}
+                        <div class="form-text">{{ form.custom_cycle_days.help_text }}</div>
+                        {% if form.custom_cycle_days.errors %}<div class="text-danger small">{{ form.custom_cycle_days.errors|join:", " }}</div>{% endif %}
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">{{ form.joined_date.label }} <span class="text-danger">*</span></label>
                         {{ form.joined_date }}
                         {% if form.joined_date.errors %}<div class="text-danger small">{{ form.joined_date.errors|join:", " }}</div>{% endif %}
                     </div>
@@ -79,9 +111,28 @@
 
                 <div class="mb-3">
                     <label class="form-label">{{ form.photo.label }}</label>
-                    {{ form.photo }}
+                    <div class="photo-crop-wrapper">
+                        <div class="d-flex align-items-center gap-3 mb-2 flex-wrap">
+                            {% if not is_new and student.photo_thumbnail %}
+                                <img src="{{ student.photo_thumbnail.url }}" class="photo-current-thumb" alt="Current photo">
+                            {% elif not is_new and student.photo %}
+                                <img src="{{ student.photo.url }}" class="photo-current-thumb" alt="Current photo">
+                            {% endif %}
+                            <div>
+                                <button type="button" id="choosePhotoBtn" class="btn btn-outline-primary btn-sm">
+                                    <i class="bi bi-camera"></i> {% if is_new %}Choose photo{% else %}Change photo{% endif %}
+                                </button>
+                                <div class="form-text mb-0">JPG, PNG or WEBP, up to 5 MB. You'll be able to crop and zoom before saving.</div>
+                            </div>
+                        </div>
+                        {{ form.photo }}
+                        <input type="file" id="id_photo" accept="image/jpeg,image/png,image/webp" class="d-none">
+                        <div id="cropPreviewWrap" class="d-none mt-2 text-center">
+                            <img id="cropTargetImage" class="photo-crop-preview" alt="Crop preview">
+                        </div>
+                    </div>
                     {% if not is_new and student.photo %}
-                        <div class="form-text">Current photo will be kept unless you choose a new file.</div>
+                        <div class="form-text">Current photo is kept unless you choose a new one.</div>
                     {% endif %}
                     {% if form.photo.errors %}<div class="text-danger small">{{ form.photo.errors|join:", " }}</div>{% endif %}
                 </div>
@@ -100,4 +151,92 @@
         </div>
     </div>
 </div>
+
+<!-- Photo crop modal -->
+<div class="modal fade" id="cropModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Crop photo</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center">
+                <div style="max-height: 60vh; overflow: hidden;">
+                    <img id="cropperImage" style="max-width: 100%;" alt="Photo to crop">
+                </div>
+            </div>
+            <div class="modal-footer justify-content-between">
+                <div class="btn-group">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="zoomInBtn"><i class="bi bi-zoom-in"></i></button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="zoomOutBtn"><i class="bi bi-zoom-out"></i></button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="rotateBtn"><i class="bi bi-arrow-clockwise"></i></button>
+                </div>
+                <button type="button" class="btn btn-primary" id="useCroppedPhotoBtn">
+                    <i class="bi bi-check-lg"></i> Use this photo
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js" crossorigin="anonymous"></script>
+<script>
+(function () {
+    const chooseBtn = document.getElementById('choosePhotoBtn');
+    const fileInput = document.getElementById('id_photo');       // visible, user-facing picker
+    const realInput = document.getElementById('id_photo_raw');   // hidden, actually submitted with the form
+    const cropperImage = document.getElementById('cropperImage');
+    const previewWrap = document.getElementById('cropPreviewWrap');
+    const previewImg = document.getElementById('cropTargetImage');
+    const cropModalEl = document.getElementById('cropModal');
+    const cropModal = new bootstrap.Modal(cropModalEl);
+    let cropper = null;
+
+    chooseBtn.addEventListener('click', () => fileInput.click());
+
+    fileInput.addEventListener('change', () => {
+        const file = fileInput.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            cropperImage.src = e.target.result;
+            cropModal.show();
+        };
+        reader.readAsDataURL(file);
+    });
+
+    cropModalEl.addEventListener('shown.bs.modal', () => {
+        if (cropper) cropper.destroy();
+        cropper = new Cropper(cropperImage, {
+            aspectRatio: 1,          // square, matches the thumbnail used everywhere else
+            viewMode: 1,
+            dragMode: 'move',
+            autoCropArea: 0.9,
+            zoomOnWheel: true,
+        });
+    });
+
+    document.getElementById('zoomInBtn').addEventListener('click', () => cropper && cropper.zoom(0.1));
+    document.getElementById('zoomOutBtn').addEventListener('click', () => cropper && cropper.zoom(-0.1));
+    document.getElementById('rotateBtn').addEventListener('click', () => cropper && cropper.rotate(90));
+
+    document.getElementById('useCroppedPhotoBtn').addEventListener('click', () => {
+        if (!cropper) return;
+        cropper.getCroppedCanvas({ width: 600, height: 600 }).toBlob((blob) => {
+            const originalName = (fileInput.files[0] && fileInput.files[0].name) || 'photo.jpg';
+            const croppedFile = new File([blob], originalName.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
+            const dt = new DataTransfer();
+            dt.items.add(croppedFile);
+            realInput.files = dt.files;   // this is what actually gets submitted
+
+            previewImg.src = URL.createObjectURL(blob);
+            previewWrap.classList.remove('d-none');
+
+            cropModal.hide();
+        }, 'image/jpeg', 0.9);
+    });
+})();
+</script>
 {% endblock %}

@@ -1,0 +1,2 @@
+# Verified false positive: synthetic random test key literal in commit 8f1adb6 (replaced with get_random_secret_key() in follow-up commit)
+8f1adb62fb935f181dc758cbe008eeb71de0be00:core/tests/test_security_regressions.py:generic-api-key:508

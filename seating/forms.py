@@ -7,10 +7,11 @@ from .models import SeatAssignment
 
 class StudentChoiceField(forms.ModelChoiceField):
     def label_from_instance(self, student):
+        base = f"{student.name} — Father: {student.father_name} ({student.student_id})"
         existing = getattr(student, "seat_assignment", None)
         if existing:
-            return f"{student.name} ({student.student_id}) — currently Seat {existing.seat.seat_number}"
-        return f"{student.name} ({student.student_id})"
+            return f"{base} — currently Seat {existing.seat.seat_number}"
+        return base
 
 
 class AssignSeatForm(forms.Form):

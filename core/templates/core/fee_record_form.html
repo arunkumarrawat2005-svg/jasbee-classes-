@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}{% if is_new %}Add Billing Cycle{% else %}Edit Billing Cycle{% endif %} — {{ student.name }} — {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<a href="{% url 'student_detail' student.student_id %}" class="btn btn-sm btn-link ps-0 mb-2"><i class="bi bi-arrow-left"></i> Back to {{ student.name }}</a>
+<h3 class="mb-4">{% if is_new %}Add billing cycle{% else %}Edit billing cycle{% endif %} — {{ student.name }}</h3>
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card card-jc p-4">
+            {% if not is_new %}
+            <p class="text-muted small">
+                Changing the fee here only affects this cycle
+                (<strong>{{ record.cycle_start|date:"F Y" }}</strong>) — past and future cycles keep
+                their own recorded amounts.
+            </p>
+            {% endif %}
+            <form method="post" novalidate>
+                {% csrf_token %}
+                {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+
+                <div class="mb-3">
+                    <label class="form-label">{{ form.cycle_start.label }} <span class="text-danger">*</span></label>
+                    {{ form.cycle_start }}
+                    <div class="form-text">First day of this billing cycle (usually the 1st, or the admission-anchored date).</div>
+                    {% if form.cycle_start.errors %}<div class="text-danger small">{{ form.cycle_start.errors|join:", " }}</div>{% endif %}
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Cycle length (days) <span class="text-muted small">(optional)</span></label>
+                    <input type="number" name="custom_cycle_days" class="form-control" min="1"
+                           value="{{ custom_cycle_days|default_if_none:'' }}"
+                           placeholder="Default ~30 days (1 calendar month)">
+                    <div class="form-text">
+                        How many days until the <em>next</em> cycle after this one. E.g. 7 for weekly,
+                        90 for quarterly, 182 for half-yearly, 365 for yearly — or leave blank for the
+                        default ~1-month cycle. This applies to all of {{ student.name }}'s future cycles,
+                        not just this one.
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">{{ form.fee_amount.label }} <span class="text-danger">*</span></label>
+                    {{ form.fee_amount }}
+                    {% if form.fee_amount.errors %}<div class="text-danger small">{{ form.fee_amount.errors|join:", " }}</div>{% endif %}
+                </div>
+
+                <div class="card bg-light border-0 p-3 mb-3">
+                    <h6 class="text-primary fw-bold mb-2"><i class="bi bi-tag"></i> Cycle-Specific Discount (Optional)</h6>
+                    <div class="row">
+                        <div class="col-md-6 mb-2">
+                            <label class="form-label">{{ form.discount_type.label }}</label>
+                            {{ form.discount_type }}
+                            {% if form.discount_type.errors %}<div class="text-danger small">{{ form.discount_type.errors|join:", " }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-6 mb-2">
+                            <label class="form-label">{{ form.discount_value.label }}</label>
+                            {{ form.discount_value }}
+                            {% if form.discount_value.errors %}<div class="text-danger small">{{ form.discount_value.errors|join:", " }}</div>{% endif %}
+                        </div>
+                    </div>
+                    <div class="form-text text-muted">Discounts apply strictly to this specific cycle. When the next cycle starts, standard fees apply automatically.</div>
+                </div>
+                <div class="form-check mb-4">
+                    {{ form.reminder_enabled }}
+                    <label class="form-check-label" for="{{ form.reminder_enabled.id_for_label }}">
+                        Reminders enabled for this cycle
+                    </label>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-check-circle"></i> {% if is_new %}Add cycle{% else %}Save changes{% endif %}
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

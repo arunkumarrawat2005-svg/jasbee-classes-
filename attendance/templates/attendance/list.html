@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Attendance Log{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h2 class="mb-0">Attendance Log</h2>
+    <div>
+        <a href="{% url 'attendance:export_list' 'csv' %}?{{ request.GET.urlencode }}" class="btn btn-outline-secondary btn-sm">CSV</a>
+        <a href="{% url 'attendance:export_list' 'excel' %}?{{ request.GET.urlencode }}" class="btn btn-outline-secondary btn-sm">Excel</a>
+        <a href="{% url 'attendance:export_list' 'pdf' %}?{{ request.GET.urlencode }}" class="btn btn-outline-secondary btn-sm">PDF</a>
+    </div>
+</div>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-6 col-md-2">{{ form.q }}</div>
+    <div class="col-6 col-md-2">{{ form.course }}</div>
+    <div class="col-6 col-md-2">{{ form.batch }}</div>
+    <div class="col-6 col-md-2">{{ form.status }}</div>
+    <div class="col-6 col-md-2">{{ form.date_from }}</div>
+    <div class="col-6 col-md-2">{{ form.date_to }}</div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-outline-primary"><i class="bi bi-search"></i> Filter</button>
+    </div>
+    <div class="col-auto">
+        {% if not show_all %}
+        <a href="?{{ request.GET.urlencode }}&all=1" class="btn btn-link">Show all-time records</a>
+        {% else %}
+        <span class="text-muted small">Showing all-time records.</span>
+        {% endif %}
+    </div>
+</form>
+{% if not show_all and not form.data.date_from %}
+<p class="text-muted small">Showing current month by default (use a date range above, or "Show all-time records", to see more).</p>
+{% endif %}
+
+<div class="table-responsive">
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th><a href="?sort={% if sort == 'date' %}-date{% else %}date{% endif %}">Date</a></th>
+                <th><a href="?sort={% if sort == 'student' %}-student{% else %}student{% endif %}">Student</a></th>
+                <th><a href="?sort={% if sort == 'course' %}-course{% else %}course{% endif %}">Course</a></th>
+                <th><a href="?sort={% if sort == 'batch' %}-batch{% else %}batch{% endif %}">Batch</a></th>
+                <th><a href="?sort={% if sort == 'status' %}-status{% else %}status{% endif %}">Status</a></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in records %}
+            <tr>
+                <td>{{ r.date|date:"d M Y" }}</td>
+                <td>{{ r.student.name }} <span class="text-muted small">({{ r.student.student_id }})</span></td>
+                <td>{{ r.course|default:"—" }}</td>
+                <td>{{ r.batch|default:"—" }}</td>
+                <td>
+                    {% if r.status == "PRESENT" %}
+                        <span class="badge text-bg-success">Present</span>
+                    {% else %}
+                        <span class="badge text-bg-danger">Absent</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5">No attendance records found for these filters.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

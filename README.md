@@ -69,6 +69,47 @@ student/payment system — nothing in `core/` was modified to add this.
 
 ---
 
+## 1b. Running with Docker (recommended for local development)
+
+This avoids every "wrong folder" / "stale file" / "did collectstatic run" headache — the
+container always builds from exactly what's on disk, and your code folder is bind-mounted in,
+so edits take effect immediately without a rebuild.
+
+**First time:**
+```powershell
+copy .env.example .env
+# edit .env — at minimum set DJANGO_SECRET_KEY, DB_PASSWORD, DB_ROOT_PASSWORD, and DEBUG=True
+docker compose up --build
+```
+
+**Every time after that:**
+```powershell
+docker compose up
+```
+
+This starts two containers: `db` (MySQL 8, with a named volume so your data survives restarts)
+and `web` (Django, running `migrate` then `runserver` automatically on every startup — safe to
+run repeatedly, it's a no-op when there's nothing new to migrate). The app is at
+`http://127.0.0.1:8000/` same as before.
+
+**Live-reload:** your project folder is mounted straight into the container, so editing any
+`.py`, `.html`, or `.css` file on your machine is picked up immediately by Django's own
+auto-reloader — exactly like running `manage.py runserver` directly, just inside a container
+that's guaranteed to have the current files. You only need `--build` again if `requirements.txt`
+changes.
+
+**One-off management commands** (createsuperuser, sync_seat_layout, send_payment_reminders,
+etc.) — run them inside the running container:
+```powershell
+docker compose exec web python manage.py createsuperuser
+docker compose exec web python manage.py sync_seat_layout
+```
+
+**Stopping:** `docker compose down` (add `-v` to also wipe the MySQL data volume — don't use
+`-v` if you want to keep your data for next time).
+
+---
+
 ## 2. Project structure
 
 ```
@@ -81,14 +122,17 @@ jasbee_classes/
 │   ├── urls.py
 │   └── wsgi.py
 └── core/                    # the app
-    ├── models.py            # Student, EnrollmentPeriod, Attendance, Payment, ReminderLog
+    ├── models.py            # Student, MonthlyFeeRecord, Payment, ReminderLog, ReportLog
     ├── admin.py             # Django admin configuration (primary data-entry surface)
-    ├── views.py             # staff dashboard, check-in/out, payments, balance sheet
+    ├── views.py             # staff dashboard, check-in/out, payments, fee records, reports, balance sheet
     ├── forms.py
     ├── urls.py
+    ├── photos.py            # student photo thumbnailing + orphaned-file cleanup (signals)
+    ├── reports.py           # Excel/PDF report + receipt generation, shared by views & commands
     ├── middleware.py        # LoginRequiredMiddleware — locks the whole site behind login
     ├── backends.py          # throttled login (lockout after repeated failures)
     ├── management/commands/send_payment_reminders.py
+    ├── management/commands/send_payment_reports.py
     ├── templates/           # Bootstrap 5 templates
     └── static/core/css/custom.css
 ```
@@ -182,9 +226,77 @@ Then schedule it, e.g. daily at 9 AM via `crontab -e`:
 0 9 * * * /path/to/venv/bin/python /path/to/jasbee_classes/manage.py send_payment_reminders >> /path/to/jasbee_classes/logs/reminders.log 2>&1
 ```
 
-It only emails students who (a) are active, (b) haven't paid for the current month, and
-(c) haven't already been reminded this month — so it's safe to run daily without spamming
-anyone.
+**Two modes, chosen automatically per student:**
+- **Legacy balance mode** (default — every existing student today, since `monthly_fee` is blank):
+  unchanged from before. Emails active students with an outstanding balance, spaced out by
+  `REMINDER_INTERVAL_DAYS` per student.
+- **Monthly-cycle mode** (opt-in — set a student's `monthly_fee`): each run opens any
+  `MonthlyFeeRecord` cycles that have come due (one month after the last cycle, or admission
+  date for the first one) — carrying forward the previous cycle's fee as a starting point, which
+  admins can then edit per cycle without ever touching past months. If the job hasn't run in a
+  while, it catches up every missed cycle in one pass rather than needing one run per month.
+  Every cycle with a balance still due gets its own reminder (so a student behind on 3 months
+  gets 3 emails), unless that cycle's reminder was cancelled from the student's page.
+
+A failed send is logged with an error and automatically retried on the next run (it's never
+counted as "already reminded").
+
+---
+
+## 5a. Monthly fee history & Due actions (monthly billing only)
+
+Only meaningful for students with a `monthly_fee` set. Each billing cycle is its own
+`MonthlyFeeRecord` row — changing a cycle's fee (from a student's detail page, "Edit") never
+touches any other cycle, so a full month-by-month fee history is kept automatically (₹500 in
+January, ₹600 in February, ₹550 in March — each stays exactly as recorded).
+
+A student is "Due" for any cycle where `due_amount() > 0`. From the student's detail page:
+- **Pay Now** records a payment tied to that specific cycle.
+- **Cancel Reminder** (the bell icon) stops emails for that one cycle only — the amount stays
+  Due, nothing is deleted, and clicking it again re-enables reminders.
+
+`/students/due/` (and the dashboard's "Due Students" card) lists everyone currently behind,
+across both billing styles.
+
+## 5a-i. Cancelling (waiving) a due amount
+
+"Cancel Due" waives a student's entire current outstanding balance in one action — the legacy
+total_fee due plus every currently-overdue monthly cycle. It never touches `Payment` rows, so
+payment history and receipts are always exactly what was actually collected; the waiver is a
+separate, fully audited record (`DueCancellation`) that `amount_due()` subtracts when computing
+what's still owed.
+
+**This is gated behind a real Django permission**, not just staff access — only users with
+`core.cancel_due` see or can use the button. Superusers have it automatically. To grant it to a
+regular staff account: Django admin → Users → (pick the user) → User permissions → add
+"core | due cancellation | Can waive a student's outstanding due amount".
+
+Every waiver requires a reason and is logged at `/due-cancellations/` (who, when, how much,
+why) — nothing there can be edited after the fact, only viewed.
+
+---
+
+## 5b. Automated payment reports
+
+`send_payment_reports` emails a collections summary (+ an Excel attachment) to whoever's listed
+in `REPORT_RECIPIENTS` (.env, comma-separated). Schedule per period:
+```
+0 20 * * *   /path/to/venv/bin/python /path/to/jasbee_classes/manage.py send_payment_reports --period DAILY
+0 20 * * 0   /path/to/venv/bin/python /path/to/jasbee_classes/manage.py send_payment_reports --period WEEKLY
+0 20 1 * *   /path/to/venv/bin/python /path/to/jasbee_classes/manage.py send_payment_reports --period MONTHLY
+```
+Or trigger one immediately from `/reports/log/` → "Send report now". Every attempt (success or
+failure) is logged there. The balance sheet (`/payments/balance-sheet/`) also has direct
+Excel/PDF export buttons for the currently-filtered range, no email involved.
+
+---
+
+## 5c. Student photos
+
+Uploads are cropped client-side (square, with zoom/rotate) before they're submitted, via
+Cropper.js (CDN, no extra install). On the server, a 200×200 JPEG thumbnail is generated
+automatically on save, and both the photo and thumbnail files are deleted from disk whenever a
+photo is replaced or a student is deleted — nothing orphaned accumulates in `media/`.
 
 ---
 
@@ -392,7 +504,7 @@ crontab -e
   and Payment but not delete Students.
 - **SMS reminders instead of/alongside email:** add a Twilio (or local SMS gateway) call inside
   `send_payment_reminders.py` next to the existing `send_mail` call.
-- **Fee structures per course/batch:** replace the flat `monthly_fee` field on `Student` with a
-  `FeeStructure` model if different students pay different amounts for different reasons.
-- **Export balance sheet to Excel/PDF:** add an "export" button on `/payments/balance-sheet/`
-  using `openpyxl` or `reportlab`; the queryset is already built for you in `views.balance_sheet`.
+- **Fee structures per course/batch:** the `monthly_fee` field on `Student` is a single flat
+  amount; if different students need different recurring amounts for different reasons, that's
+  already supported per-student — for shared rate plans across a whole batch, consider adding a
+  `FeeStructure` model students reference instead of setting `monthly_fee` individually.

@@ -3,7 +3,7 @@
 {% block content %}
 <h3 class="mb-4">Balance sheet</h3>
 
-<form method="get" class="row g-2 mb-4">
+<form method="get" class="row g-2 mb-4 align-items-center">
     <div class="col-auto">
         {{ form.range }}
     </div>
@@ -13,6 +13,17 @@
     {% if start and end %}
         <div class="col-auto d-flex align-items-center text-muted small">{{ start }} → {{ end }}</div>
     {% endif %}
+    <div class="col-auto ms-auto d-flex gap-2">
+        <a href="{% url 'balance_sheet_export' 'xlsx' %}?range={{ request.GET.range|default:'this_month' }}" class="btn btn-sm btn-outline-success">
+            <i class="bi bi-file-earmark-excel"></i> Export Excel
+        </a>
+        <a href="{% url 'balance_sheet_export' 'pdf' %}?range={{ request.GET.range|default:'this_month' }}" class="btn btn-sm btn-outline-danger">
+            <i class="bi bi-file-earmark-pdf"></i> Export PDF
+        </a>
+        <a href="{% url 'report_log' %}" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-envelope"></i> Email reports
+        </a>
+    </div>
 </form>
 
 <div class="row g-3 mb-4">
@@ -38,6 +49,12 @@
         <div class="card stat-card p-3">
             <div class="text-muted small">Still to recover</div>
             <div class="stat-value">₹{{ total_outstanding }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card stat-card p-3">
+            <div class="text-muted small">Due Cancelled (Waived)</div>
+            <div class="stat-value">₹{{ total_waived }}</div>
         </div>
     </div>
 </div>
@@ -74,7 +91,7 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js" crossorigin="anonymous"></script>
 <script>
     const ctx = document.getElementById('methodChart');
     new Chart(ctx, {

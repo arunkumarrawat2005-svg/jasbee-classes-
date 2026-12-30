@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Reminder Settings — {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+        <h3 class="mb-0 fw-bold"><i class="bi bi-bell-fill text-warning"></i> Fee Reminder Settings</h3>
+        <p class="text-muted small mb-0">Configure automated email reminders, schedules, and custom trigger rules for fee due dates.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <form method="post" action="{% url 'send_reminders_now' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline-primary btn-sm">
+                <i class="bi bi-send-check"></i> Evaluate &amp; Send Reminders Now
+            </button>
+        </form>
+        <a href="{% url 'reminder_log' %}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-clock-history"></i> Reminder Log
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- General Automated Reminder Settings -->
+    <div class="col-lg-5">
+        <div class="card card-jc p-4 h-100">
+            <h5 class="fw-bold mb-3"><i class="bi bi-sliders text-primary"></i> General Configuration</h5>
+            <form method="post">
+                {% csrf_token %}
+
+                <div class="form-check form-switch mb-3">
+                    {{ form.auto_reminders_enabled }}
+                    <label class="form-check-label fw-semibold" for="{{ form.auto_reminders_enabled.id_for_label }}">Enable Automatic Daily Fee Reminders</label>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Daily Run Time</label>
+                    {{ form.daily_run_time }}
+                    <div class="form-text">System evaluates active reminder rules once daily at this time.</div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Sender Name / Institute Header</label>
+                    {{ form.sender_name }}
+                    <div class="form-text">e.g. Jasbee Classes</div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label fw-semibold">Sender Email Address</label>
+                    {{ form.sender_email }}
+                    <div class="form-text">Optional sender address shown in reminder emails.</div>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100 py-2">
+                    <i class="bi bi-check-circle"></i> Save Settings
+                </button>
+            </form>
+
+            <div class="border-top mt-4 pt-3 small text-muted">
+                <div><i class="bi bi-info-circle"></i> <strong>Automated Stop Condition:</strong> Once a student pays their cycle fee in full or their due reaches ₹0, reminders automatically stop.</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reminder Rules Table -->
+    <div class="col-lg-7">
+        <div class="card card-jc p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0"><i class="bi bi-list-check text-primary"></i> Configured Reminder Rules</h5>
+                <a href="{% url 'reminder_rule_create' %}" class="btn btn-primary btn-sm">
+                    <i class="bi bi-plus-lg"></i> Add New Rule
+                </a>
+            </div>
+
+            {% if rules %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Rule Name</th>
+                            <th>Trigger</th>
+                            <th>Offset</th>
+                            <th>Status</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in rules %}
+                        <tr>
+                            <td class="fw-semibold">{{ r.name }}</td>
+                            <td><span class="badge bg-light text-dark border">{{ r.get_trigger_type_display }}</span></td>
+                            <td class="small">{{ r.days_offset }} day(s)</td>
+                            <td>
+                                <form method="post" action="{% url 'reminder_rule_toggle' r.pk %}" class="d-inline">
+                                    {% csrf_token %}
+                                    {% if r.is_enabled %}
+                                        <button type="submit" class="btn btn-sm btn-success p-0 px-2" title="Click to disable">Active</button>
+                                    {% else %}
+                                        <button type="submit" class="btn btn-sm btn-secondary p-0 px-2" title="Click to enable">Disabled</button>
+                                    {% endif %}
+                                </form>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a href="{% url 'reminder_rule_edit' r.pk %}" class="btn btn-sm btn-outline-primary" title="Edit Rule & Template">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <form method="post" action="{% url 'reminder_rule_delete' r.pk %}" class="d-inline" onsubmit="return confirm('Delete this reminder rule?');">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete Rule">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+                <p class="text-muted small mb-0 py-4 text-center">No reminder rules defined. Click "Add New Rule" above to create one.</p>
+            {% endif %}
+
+            <div class="alert alert-light border small mt-4 mb-0">
+                <h6 class="fw-bold mb-1"><i class="bi bi-code-slash"></i> Supported Template Placeholders:</h6>
+                <div class="row g-1 text-monospace" style="font-size: 12px;">
+                    <div class="col-6"><code>&#123;&#123;student_name&#125;&#125;</code> — Student Full Name</div>
+                    <div class="col-6"><code>&#123;&#123;student_id&#125;&#125;</code> — Student ID</div>
+                    <div class="col-6"><code>&#123;&#123;due_amount&#125;&#125;</code> — Current Due Balance</div>
+                    <div class="col-6"><code>&#123;&#123;due_date&#125;&#125;</code> — Cycle Due Date</div>
+                    <div class="col-6"><code>&#123;&#123;cycle_start&#125;&#125;</code> — Cycle Start Date</div>
+                    <div class="col-6"><code>&#123;&#123;cycle_end&#125;&#125;</code> — Cycle End Date</div>
+                    <div class="col-6"><code>&#123;&#123;institute_name&#125;&#125;</code> — Institute Name</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

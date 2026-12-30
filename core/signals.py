@@ -3,10 +3,10 @@ Audit logging for security-relevant events. Everything here is a signal
 receiver — purely observational side effects, none of it changes any
 model's behavior, save/delete logic, or return values. Logs go through
 the existing 'core' logger (see LOGGING in settings.py), which writes to
-logs/jasbee.log.
+logs/jasbee.log through SensitiveDataFilter.
 
-We deliberately log identifiers (user, student ID, amounts) but never
-passwords, tokens, or other secrets.
+We log identifiers (user, student ID, amounts) and never passwords, tokens,
+secrets, or unmasked email addresses.
 """
 
 import logging
@@ -15,33 +15,26 @@ from django.contrib.auth.signals import user_logged_in, user_logged_out, user_lo
 from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
 
+from .security_utils import get_client_ip, mask_email
+
 logger = logging.getLogger("core")
-
-
-def _client_ip(request):
-    if request is None:
-        return "unknown"
-    forwarded = request.META.get("HTTP_X_FORWARDED_FOR")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    return request.META.get("REMOTE_ADDR", "unknown")
 
 
 @receiver(user_logged_in)
 def log_login(sender, request, user, **kwargs):
-    logger.info("LOGIN success user=%s ip=%s", user.get_username(), _client_ip(request))
+    logger.info("LOGIN success user=%s ip=%s", user.get_username(), get_client_ip(request))
 
 
 @receiver(user_logged_out)
 def log_logout(sender, request, user, **kwargs):
     username = user.get_username() if user else "unknown"
-    logger.info("LOGOUT user=%s ip=%s", username, _client_ip(request))
+    logger.info("LOGOUT user=%s ip=%s", username, get_client_ip(request))
 
 
 @receiver(user_login_failed)
 def log_login_failed(sender, credentials, request=None, **kwargs):
     username = credentials.get("username", "unknown")
-    logger.warning("LOGIN failed username=%s ip=%s", username, _client_ip(request))
+    logger.warning("LOGIN failed username=%s ip=%s", username, get_client_ip(request))
 
 
 def _connect_auth_password_logging():
@@ -70,7 +63,7 @@ def _connect_auth_password_logging():
             return
         old_hash = _previous_hashes.pop(instance.pk, None)
         if old_hash is not None and old_hash != instance.password:
-            logger.warning("PASSWORD changed username=%s", instance.get_username())
+            logger.warning("USER sign-in changed username=%s", instance.get_username())
 
 
 def _connect_crud_logging():
@@ -84,13 +77,13 @@ def _connect_crud_logging():
     def log_student_save(sender, instance, created, **kwargs):
         action = "created" if created else "updated"
         logger.info(
-            "STUDENT %s id=%s name=%r is_active=%s total_fee=%s",
-            action, instance.student_id, instance.name, instance.is_active, instance.total_fee,
+            "STUDENT %s id=%s is_active=%s default_monthly_fee=%s",
+            action, instance.student_id, instance.is_active, instance.default_monthly_fee,
         )
 
     @receiver(post_delete, sender=Student, weak=False, dispatch_uid="audit_student_delete")
     def log_student_delete(sender, instance, **kwargs):
-        logger.warning("STUDENT deleted id=%s name=%r", instance.student_id, instance.name)
+        logger.warning("STUDENT deleted id=%s", instance.student_id)
 
     @receiver(post_save, sender=Payment, weak=False, dispatch_uid="audit_payment_save")
     def log_payment_save(sender, instance, created, **kwargs):
@@ -111,8 +104,11 @@ def _connect_crud_logging():
     def log_reminder_save(sender, instance, created, **kwargs):
         if created:
             logger.info(
-                "REMINDER sent student=%s amount_due=%s email=%s",
-                instance.student.student_id, instance.amount_due_at_send, instance.email_to,
+                "REMINDER sent student=%s amount_due=%s recipient=%s status=%s",
+                instance.student.student_id,
+                instance.amount_due_at_send,
+                mask_email(instance.recipient),
+                instance.status,
             )
 
     try:

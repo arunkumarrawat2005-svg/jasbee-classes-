@@ -7,10 +7,13 @@
     <div class="col-lg-5">
         <div class="card card-jc p-4">
             <h5 class="mb-3">Assign Seat {{ seat.seat_number }}</h5>
-            <form method="post">
+            <form method="post"> <!-- nosemgrep: python.django.security.django-no-csrf-token.django-no-csrf-token -->
                 {% csrf_token %}
                 <div class="mb-3">
                     {{ form.student.label_tag }}
+                    <input type="text" id="studentSearchBox" class="form-control mb-2"
+                           placeholder="Search by student name, father's name, or student ID…"
+                           autocomplete="off">
                     {{ form.student }}
                     <div class="form-text">Selecting a student who already has a seat will move them here (their old seat becomes available).</div>
                 </div>
@@ -27,4 +30,29 @@
         </div>
     </div>
 </div>
+
+<script>
+// Live-filters the student dropdown as you type. The option text already
+// contains the student's name, father's name, and student ID (see
+// StudentChoiceField.label_from_instance in seating/forms.py), so a plain
+// substring match against that text covers all three search fields
+// requested — no extra JS library needed.
+document.addEventListener("DOMContentLoaded", function () {
+    const searchBox = document.getElementById("studentSearchBox");
+    const select = document.getElementById("{{ form.student.id_for_label }}");
+    if (!searchBox || !select) return;
+
+    const allOptions = Array.from(select.options);
+
+    searchBox.addEventListener("input", function () {
+        const term = searchBox.value.trim().toLowerCase();
+        select.innerHTML = "";
+        allOptions.forEach(function (opt) {
+            if (!term || opt.text.toLowerCase().includes(term)) {
+                select.appendChild(opt);
+            }
+        });
+    });
+});
+</script>
 {% endblock %}

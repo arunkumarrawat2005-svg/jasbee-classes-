@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Permanently Delete Fee Cycle — {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <a href="{% url 'removed_cycles' %}" class="btn btn-sm btn-link ps-0 mb-2"><i class="bi bi-arrow-left"></i> Back to Removed Cycles</a>
+
+        <div class="card card-jc p-4 border-danger">
+            <h4 class="text-danger mb-3"><i class="bi bi-exclamation-octagon-fill"></i> Permanent Delete Confirmation</h4>
+
+            <div class="alert alert-danger">
+                <strong>Warning:</strong> You are about to permanently delete this billing cycle for <strong>{{ cycle.student.name }}</strong> ({{ cycle.cycle_start:%d %b %Y}} to {{ cycle.cycle_end:%d %b %Y}}).
+                <div class="mt-2 small">This action is irreversible and will permanently purge this cycle record.</div>
+            </div>
+
+            {% if has_payments %}
+                <div class="alert alert-warning">
+                    <i class="bi bi-exclamation-triangle"></i> <strong>Note:</strong> This cycle has recorded payments linked to it. Deleting the cycle will unlink the payments, but individual payment ledger entries will be preserved.
+                </div>
+            {% endif %}
+
+            <form method="post"> <!-- nosemgrep: python.django.security.django-no-csrf-token.django-no-csrf-token -->
+                {% csrf_token %}
+                <div class="mb-4">
+                    <label class="form-label fw-semibold">To confirm permanent deletion, type <code class="text-danger">DELETE</code> below:</label>
+                    <input type="text" name="confirm_text" class="form-control form-control-lg text-center font-monospace" placeholder="DELETE" required autocomplete="off">
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-danger w-100 py-2">
+                        <i class="bi bi-trash3-fill"></i> Permanently Delete Cycle
+                    </button>
+                    <a href="{% url 'removed_cycles' %}" class="btn btn-outline-secondary py-2">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

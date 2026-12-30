@@ -1,78 +1,228 @@
 {% extends "base.html" %}
-{% block title %}{{ student.name }} — {{ SITE_NAME }}{% endblock %}
+{% block title %}{{ student.name }} — Profile — {{ SITE_NAME }}{% endblock %}
+
 {% block content %}
-<a href="{% url 'student_list' %}" class="btn btn-sm btn-link ps-0 mb-2"><i class="bi bi-arrow-left"></i> Back to students</a>
+<a href="{% url 'student_list' %}{% if from_query %}?{{ from_query }}{% endif %}" class="btn btn-sm btn-link ps-0 mb-2"><i class="bi bi-arrow-left"></i> Back to Students</a>
 
 <div class="row g-3">
+    <!-- Left Column: Student Identity Card -->
     <div class="col-lg-4">
         <div class="card card-jc p-3 text-center">
-            {% if student.photo %}
-                <img src="{{ student.photo.url }}" class="rounded-circle mx-auto mb-3" style="width:110px;height:110px;object-fit:cover;">
+            {% if student.photo_thumbnail %}
+                <img src="{{ student.photo_thumbnail.url }}" class="rounded-circle mx-auto mb-3 shadow-sm" style="width:110px;height:110px;object-fit:cover;">
+            {% elif student.photo %}
+                <img src="{{ student.photo.url }}" class="rounded-circle mx-auto mb-3 shadow-sm" style="width:110px;height:110px;object-fit:cover;">
             {% else %}
                 <i class="bi bi-person-circle display-1 text-secondary mb-2"></i>
             {% endif %}
-            <h5 class="mb-0">{{ student.name }}</h5>
-            <p class="text-muted small">{{ student.student_id }}</p>
-            {% if student.is_active %}<span class="badge bg-success mb-2">Active</span>{% else %}<span class="badge bg-secondary mb-2">Not currently enrolled</span>{% endif %}
-            <ul class="list-group list-group-flush text-start mt-2">
-                <li class="list-group-item"><i class="bi bi-telephone"></i> {{ student.phone_number }}</li>
-                <li class="list-group-item"><i class="bi bi-envelope"></i> {{ student.email }}</li>
-                <li class="list-group-item"><i class="bi bi-person-badge"></i> Father: {{ student.father_name }} ({{ student.father_phone_number }})</li>
-                <li class="list-group-item"><i class="bi bi-cake2"></i> DOB: {{ student.date_of_birth }}</li>
-                <li class="list-group-item"><i class="bi bi-geo-alt"></i> {{ student.address }}</li>
-                <li class="list-group-item"><i class="bi bi-calendar-check"></i> Joined: {{ student.joined_date }}</li>
+            <h5 class="mb-0 fw-bold">{{ student.name }}</h5>
+            <p class="text-muted small mb-2">{{ student.student_id }}</p>
+
+            <div class="d-flex justify-content-center gap-1 mb-2 flex-wrap">
+                {% if student.is_active %}
+                    <span class="badge bg-success">Active Enrolled</span>
+                {% else %}
+                    <span class="badge bg-secondary">Inactive / Left</span>
+                {% endif %}
+
+                {% if total_due > 0 %}
+                    <span class="badge {% if student.payment_status == 'OVERDUE' %}bg-danger{% else %}bg-warning text-dark{% endif %}">
+                        {{ student.get_payment_status_display }} (₹{{ total_due }})
+                    </span>
+                {% else %}
+                    <span class="badge bg-success">Fully Paid</span>
+                {% endif %}
+
+                {% if student.seat_assignment %}
+                    <span class="badge bg-primary">Seat #{{ student.seat_assignment.seat.seat_number }}</span>
+                {% endif %}
+            </div>
+
+            <ul class="list-group list-group-flush text-start mt-3 small">
+                <li class="list-group-item d-flex justify-content-between px-0">
+                    <span class="text-muted"><i class="bi bi-telephone"></i> Phone:</span>
+                    <span class="fw-semibold">{{ student.phone_number }}</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between px-0">
+                    <span class="text-muted"><i class="bi bi-envelope"></i> Email:</span>
+                    <span>{{ student.email|default:"Not provided" }}</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between px-0">
+                    <span class="text-muted"><i class="bi bi-person-badge"></i> Father:</span>
+                    <span>{{ student.father_name }}{% if student.father_phone_number %} ({{ student.father_phone_number }}){% endif %}</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between px-0">
+                    <span class="text-muted"><i class="bi bi-cake2"></i> Date of Birth:</span>
+                    <span>{{ student.date_of_birth|date:"d M Y" }}</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between px-0">
+                    <span class="text-muted"><i class="bi bi-calendar-check"></i> Admission Date:</span>
+                    <span>{{ student.joined_date|date:"d M Y" }}</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between px-0">
+                    <span class="text-muted"><i class="bi bi-geo-alt"></i> Address:</span>
+                    <span class="text-truncate" style="max-width: 180px;" title="{{ student.address }}">{{ student.address }}</span>
+                </li>
             </ul>
-            <div class="d-flex gap-2 justify-content-center mt-3">
-                <a href="{% url 'student_edit' student.student_id %}" class="btn btn-sm btn-outline-primary">
-                    <i class="bi bi-pencil"></i> Edit
+
+            <div class="d-grid gap-2 mt-3">
+                <a href="{% url 'student_payment_page' student.student_id %}" class="btn btn-success">
+                    <i class="bi bi-cash-coin"></i> Record Payment
                 </a>
-                <a href="{% url 'student_delete' student.student_id %}" class="btn btn-sm btn-outline-danger">
-                    <i class="bi bi-trash"></i> Delete
+                <div class="d-flex gap-1">
+                    <a href="{% url 'student_edit' student.student_id %}" class="btn btn-outline-primary w-50">
+                        <i class="bi bi-pencil"></i> Edit
+                    </a>
+                    <a href="{% url 'cancel_due' student.student_id %}" class="btn btn-outline-warning text-dark w-50">
+                        <i class="bi bi-x-circle"></i> Waive Due
+                    </a>
+                </div>
+                <a href="{% url 'student_delete' student.student_id %}" class="btn btn-outline-danger btn-sm">
+                    <i class="bi bi-trash"></i> Delete Student Profile
                 </a>
             </div>
         </div>
     </div>
 
+    <!-- Right Column: Financial Overview, Fee Cycles, Payments -->
     <div class="col-lg-8">
+        <!-- Financial Summary Card -->
         <div class="card card-jc p-3 mb-3">
-            <h6 class="mb-3"><i class="bi bi-wallet2"></i> Fee summary</h6>
-            {% with paid=student.total_paid due=student.amount_due %}
+            <h6 class="mb-3 fw-bold"><i class="bi bi-wallet2 text-primary"></i> Fee &amp; Balance Summary</h6>
             <div class="row text-center mb-3">
-                <div class="col-4">
-                    <div class="text-muted small">Total fee</div>
-                    <div class="fs-5 fw-semibold">₹{{ student.total_fee }}</div>
+                <div class="col-6 col-md-3">
+                    <div class="text-muted small">Default Fee</div>
+                    <div class="fs-5 fw-semibold">₹{{ student.default_monthly_fee }}</div>
                 </div>
-                <div class="col-4">
-                    <div class="text-muted small">Paid</div>
-                    <div class="fs-5 fw-semibold text-success">₹{{ paid }}</div>
+                <div class="col-6 col-md-3">
+                    <div class="text-muted small">Total Paid</div>
+                    <div class="fs-5 fw-semibold text-success">₹{{ total_paid }}</div>
                 </div>
-                <div class="col-4">
-                    <div class="text-muted small">Due</div>
-                    <div class="fs-5 fw-semibold {% if due > 0 %}text-warning{% else %}text-success{% endif %}">₹{{ due }}</div>
+                <div class="col-6 col-md-3">
+                    <div class="text-muted small">Current Due</div>
+                    <div class="fs-5 fw-semibold text-warning">₹{{ current_due }}</div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="text-muted small">Total Outstanding</div>
+                    <div class="fs-5 fw-bold {% if total_due > 0 %}text-danger{% else %}text-success{% endif %}">₹{{ total_due }}</div>
                 </div>
             </div>
-            {% if student.total_fee > 0 %}
-            <div class="progress" style="height: 10px;">
-                <div class="progress-bar bg-success" role="progressbar"
-                     style="width: {% widthratio paid student.total_fee 100 %}%"></div>
-            </div>
-            {% endif %}
-            {% endwith %}
         </div>
 
-        <div class="card card-jc p-3">
-            <h6 class="mb-3"><i class="bi bi-receipt"></i> Payment history (latest 30)</h6>
+        <!-- Fee Cycles Card -->
+        <div class="card card-jc p-3 mb-3">
+            <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+                <h6 class="mb-0 fw-bold"><i class="bi bi-arrow-repeat text-primary"></i> Fee Billing Cycles</h6>
+                <a href="{% url 'fee_cycle_create' student.student_id %}" class="btn btn-sm btn-outline-primary">
+                    <i class="bi bi-plus-lg"></i> Add Custom Cycle
+                </a>
+            </div>
+            {% if fee_cycles %}
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0 align-middle">
+                    <thead>
+                        <tr>
+                            <th>Cycle Dates</th>
+                            <th>Fee</th>
+                            <th>Paid</th>
+                            <th>Due</th>
+                            <th>Status</th>
+                            <th>Reminders</th>
+                            <th class="text-end"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for c in fee_cycles %}
+                        <tr class="{% if c.due_amount <= 0 %}text-muted{% endif %}">
+                            <td class="small fw-semibold">{{ c.cycle_start|date:"d M Y" }} to {{ c.cycle_end|date:"d M Y" }}</td>
+                            <td>₹{{ c.fee_amount }}</td>
+                            <td class="text-success">₹{{ c.paid_amount }}</td>
+                            <td>
+                                {% if c.due_amount > 0 %}
+                                    <span class="badge bg-warning text-dark">₹{{ c.due_amount }}</span>
+                                {% else %}
+                                    <span class="badge bg-success">Paid</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="badge {% if c.financial_status == 'PAID' %}bg-success{% elif c.financial_status == 'OVERDUE' %}bg-danger{% else %}bg-warning text-dark{% endif %}">
+                                    {{ c.get_financial_status_display }}
+                                </span>
+                            </td>
+                            <td>
+                                <form method="post" action="{% url 'fee_cycle_toggle_reminder' c.pk %}" class="d-inline">
+                                    {% csrf_token %}
+                                    {% if c.reminder_enabled %}
+                                        <button type="submit" class="btn btn-sm btn-light border p-0 px-1" title="Click to silence reminders">
+                                            <i class="bi bi-bell-fill text-primary"></i> On
+                                        </button>
+                                    {% else %}
+                                        <button type="submit" class="btn btn-sm btn-light border p-0 px-1 text-muted" title="Click to enable reminders">
+                                            <i class="bi bi-bell-slash"></i> Silenced
+                                        </button>
+                                    {% endif %}
+                                </form>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a href="{% url 'fee_cycle_edit' c.pk %}" class="btn btn-sm btn-outline-primary" title="Edit Cycle">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <form method="post" action="{% url 'fee_cycle_delete' c.pk %}" class="d-inline" onsubmit="return confirm('Move this cycle to Removed Cycles?');">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Remove Cycle">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+                <p class="text-muted small mb-0">No billing cycles recorded yet.</p>
+            {% endif %}
+        </div>
+
+        <!-- Payment History Card -->
+        <div class="card card-jc p-3 mb-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="mb-0 fw-bold"><i class="bi bi-receipt text-primary"></i> Payment History</h6>
+                <a href="{% url 'student_payment_page' student.student_id %}" class="btn btn-sm btn-success">
+                    <i class="bi bi-plus-circle"></i> New Payment
+                </a>
+            </div>
             {% if payments %}
             <div class="table-responsive">
-                <table class="table table-sm mb-0">
-                    <thead><tr><th>Date</th><th>Amount</th><th>Method</th><th>Note</th></tr></thead>
+                <table class="table table-sm table-hover mb-0 align-middle">
+                    <thead>
+                        <tr>
+                            <th>Receipt #</th>
+                            <th>Date</th>
+                            <th>Amount</th>
+                            <th>Method</th>
+                            <th>Cycle</th>
+                            <th>Note</th>
+                            <th class="text-end">Receipt</th>
+                        </tr>
+                    </thead>
                     <tbody>
                     {% for p in payments %}
                         <tr>
-                            <td>{{ p.payment_date }}</td>
-                            <td>₹{{ p.amount }}</td>
-                            <td><span class="badge {% if p.method == 'CASH' %}badge-cash{% else %}badge-online{% endif %}">{{ p.get_method_display }}</span></td>
-                            <td class="text-muted small">{{ p.reference_note|default:"—" }}</td>
+                            <td class="small font-monospace">{{ p.receipt_number }}</td>
+                            <td class="small">{{ p.payment_date|date:"d M Y" }}</td>
+                            <td class="fw-semibold text-success">₹{{ p.amount }}</td>
+                            <td><span class="badge {% if p.method == 'CASH' %}badge-cash{% else %}badge-online{% endif %} text-white">{{ p.get_method_display }}</span></td>
+                            <td class="small text-muted">{{ p.fee_cycle|default:"Auto-Allocated" }}</td>
+                            <td class="small text-muted">{{ p.reference_note|default:"—" }}</td>
+                            <td class="text-end text-nowrap">
+                                <a href="{% url 'payment_receipt' p.pk %}" class="btn btn-sm btn-outline-secondary" title="View/Print Receipt">
+                                    <i class="bi bi-printer"></i>
+                                </a>
+                                <a href="{% url 'payment_receipt_pdf' p.pk %}" class="btn btn-sm btn-outline-primary" title="Download PDF">
+                                    <i class="bi bi-file-earmark-pdf"></i>
+                                </a>
+                            </td>
                         </tr>
                     {% endfor %}
                     </tbody>
@@ -82,6 +232,35 @@
                 <p class="text-muted small mb-0">No payments recorded yet.</p>
             {% endif %}
         </div>
+
+        <!-- Due Adjustments (Waivers) History -->
+        {% if due_adjustments %}
+        <div class="card card-jc p-3">
+            <h6 class="mb-2 fw-bold text-dark"><i class="bi bi-journal-check"></i> Recorded Due Waivers / Adjustments</h6>
+            <div class="table-responsive">
+                <table class="table table-sm mb-0 align-middle">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Waived Amount</th>
+                            <th>Reason</th>
+                            <th>Authorized By</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for da in due_adjustments %}
+                        <tr>
+                            <td class="small text-muted">{{ da.adjusted_at|date:"d M Y, h:i A" }}</td>
+                            <td class="fw-semibold">₹{{ da.amount }}</td>
+                            <td class="small">{{ da.reason }}</td>
+                            <td class="small text-muted">{{ da.adjusted_by.username|default:"Admin" }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
     </div>
 </div>
 {% endblock %}

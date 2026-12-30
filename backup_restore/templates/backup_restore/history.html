@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}Backup History — {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+        <a href="{% url 'backup_restore:dashboard' %}" class="btn btn-sm btn-link ps-0 mb-1"><i class="bi bi-arrow-left"></i> Back to Database &amp; Backup</a>
+        <h3 class="mb-0">Backup History</h3>
+    </div>
+    <div class="d-flex gap-2">
+        <form method="post" action="{% url 'backup_restore:create' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary btn-sm">
+                <i class="bi bi-plus-circle"></i> Create Backup Now
+            </button>
+        </form>
+        <a href="{% url 'backup_restore:upload' %}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-cloud-arrow-up"></i> Upload Archive
+        </a>
+    </div>
+</div>
+
+<div class="card card-jc p-3 mb-4">
+    <form method="get" class="row g-2 align-items-center">
+        <div class="col-md-5">
+            <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-search"></i></span>
+                <input type="text" name="q" value="{{ search }}" class="form-control" placeholder="Search by backup filename...">
+            </div>
+        </div>
+        <div class="col-md-3">
+            <select name="type" class="form-select">
+                <option value="">All Backup Types</option>
+                <option value="MANUAL" {% if btype == "MANUAL" %}selected{% endif %}>Manual</option>
+                <option value="SCHEDULED" {% if btype == "SCHEDULED" %}selected{% endif %}>Scheduled</option>
+                <option value="PRE_RESTORE" {% if btype == "PRE_RESTORE" %}selected{% endif %}>Pre-Restore Safety</option>
+                <option value="UPLOADED" {% if btype == "UPLOADED" %}selected{% endif %}>Uploaded</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <select name="sort" class="form-select">
+                <option value="-created_at" {% if sort == "-created_at" %}selected{% endif %}>Newest First</option>
+                <option value="created_at" {% if sort == "created_at" %}selected{% endif %}>Oldest First</option>
+                <option value="-size_bytes" {% if sort == "-size_bytes" %}selected{% endif %}>Largest Size</option>
+                <option value="filename" {% if sort == "filename" %}selected{% endif %}>Filename (A-Z)</option>
+            </select>
+        </div>
+        <div class="col-md-1">
+            <button type="submit" class="btn btn-outline-primary w-100">Filter</button>
+        </div>
+    </form>
+</div>
+
+<div class="card card-jc p-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Date &amp; Time</th>
+                    <th>Filename</th>
+                    <th>Type</th>
+                    <th>Total Size</th>
+                    <th>Database / Media</th>
+                    <th>Status</th>
+                    <th>Checksum (SHA-256)</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for b in backups %}
+                <tr>
+                    <td class="small text-nowrap">{{ b.created_at|date:"d M Y, h:i A" }}</td>
+                    <td class="fw-semibold small font-monospace text-truncate" style="max-width: 220px;" title="{{ b.filename }}">{{ b.filename }}</td>
+                    <td>
+                        <span class="badge {% if b.backup_type == 'PRE_RESTORE' %}bg-warning text-dark{% elif b.backup_type == 'SCHEDULED' %}bg-info text-dark{% else %}bg-light text-dark border{% endif %}">
+                            {{ b.get_backup_type_display }}
+                        </span>
+                    </td>
+                    <td class="small fw-semibold">{{ b.size_display }}</td>
+                    <td class="small text-muted">{{ b.db_size_display }} / {{ b.media_size_display }}</td>
+                    <td>
+                        {% if b.status == 'SUCCESS' %}
+                            <span class="badge bg-success">Success</span>
+                        {% elif b.status == 'IN_PROGRESS' %}
+                            <span class="badge bg-warning text-dark">In Progress</span>
+                        {% else %}
+                            <span class="badge bg-danger" title="{{ b.error_message }}">Failed</span>
+                        {% endif %}
+                    </td>
+                    <td class="small font-monospace text-muted" style="font-size: 11px;">
+                        {% if b.checksum_sha256 %}
+                            <span title="{{ b.checksum_sha256 }}">{{ b.checksum_sha256|slice:":12" }}...</span>
+                        {% else %}
+                            —
+                        {% endif %}
+                    </td>
+                    <td class="text-end text-nowrap">
+                        {% if b.status == 'SUCCESS' %}
+                            <a href="{% url 'backup_restore:validate' b.pk %}" class="btn btn-sm btn-outline-info" title="Validate Archive Integrity">
+                                <i class="bi bi-shield-check"></i> Validate
+                            </a>
+                            <a href="{% url 'backup_restore:download' b.pk %}" class="btn btn-sm btn-outline-primary" title="Download ZIP">
+                                <i class="bi bi-download"></i>
+                            </a>
+                            <a href="{% url 'backup_restore:restore_from_history' b.pk %}" class="btn btn-sm btn-outline-warning text-dark" title="Restore Data from this Backup">
+                                <i class="bi bi-arrow-counterclockwise"></i> Restore
+                            </a>
+                        {% endif %}
+                        <form method="post" action="{% url 'backup_restore:delete' b.pk %}" class="d-inline js-confirm-delete" data-filename="{{ b.filename }}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete Backup">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8" class="text-center text-muted py-4">No backups match the selected filters.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.querySelectorAll('.js-confirm-delete').forEach(function (form) {
+    form.addEventListener('submit', function (event) {
+        const fname = form.dataset.filename || 'this backup';
+        if (!confirm('Permanently delete ' + fname + ' from disk?')) {
+            event.preventDefault();
+        }
+    });
+});
+</script>
+{% endblock %}
