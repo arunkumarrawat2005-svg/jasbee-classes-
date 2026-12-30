@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Payment Reports — {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h3 class="mb-0">Payment Reports</h3>
+    <form method="post" action="{% url 'send_report_now' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary btn-sm">
+            <i class="bi bi-envelope-paper"></i> Send report now
+        </button>
+    </form>
+</div>
+
+<p class="text-muted small">
+    Automated reports go out to the addresses configured in <code>REPORT_RECIPIENTS</code> (.env) —
+    schedule <code>send_payment_reports --period DAILY/WEEKLY/MONTHLY</code> via cron / Task
+    Scheduler. "Send report now" runs an all-time summary immediately. Every attempt is logged
+    below with its delivery status.
+</p>
+
+<div class="card card-jc">
+    <div class="table-responsive">
+        <table class="table table-jc table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Period</th>
+                    <th>Recipients</th>
+                    <th>Status</th>
+                    <th>Sent at</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in logs %}
+                <tr>
+                    <td>{{ log.get_period_display }}</td>
+                    <td>{{ log.recipients }}</td>
+                    <td>
+                        {% if log.status == 'SENT' %}
+                            <span class="badge bg-success">Sent</span>
+                        {% else %}
+                            <span class="badge bg-danger" title="{{ log.error_message }}">Failed</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ log.sent_at }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4" class="text-center text-muted py-4">No reports have been sent yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

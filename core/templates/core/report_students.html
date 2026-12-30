@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Student Report — {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+        <a href="{% url 'reports_hub' %}" class="btn btn-sm btn-link ps-0 mb-1"><i class="bi bi-arrow-left"></i> Back to Reports</a>
+        <h3 class="mb-0 fw-bold">Student Directory Report</h3>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'report_students' %}?status={{ status }}&export=csv" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-download"></i> Export as CSV
+        </a>
+    </div>
+</div>
+
+<div class="card card-jc p-3 mb-4">
+    <form method="get" class="row g-2 align-items-center">
+        <div class="col-md-4">
+            <select name="status" class="form-select" onchange="this.form.submit()">
+                <option value="all" {% if status == "all" %}selected{% endif %}>All Enrolled Students</option>
+                <option value="active" {% if status == "active" %}selected{% endif %}>Active Students Only</option>
+                <option value="inactive" {% if status == "inactive" %}selected{% endif %}>Inactive / Left Only</option>
+            </select>
+        </div>
+    </form>
+</div>
+
+<div class="card card-jc p-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Student ID</th>
+                    <th>Name</th>
+                    <th>Phone</th>
+                    <th>Father Name</th>
+                    <th>Seat</th>
+                    <th>Status</th>
+                    <th>Total Paid</th>
+                    <th>Total Due</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in students %}
+                <tr>
+                    <td class="font-monospace small">{{ s.student_id }}</td>
+                    <td class="fw-semibold">{{ s.name }}</td>
+                    <td class="small">{{ s.phone_number }}</td>
+                    <td class="small">{{ s.father_name }}</td>
+                    <td>
+                        {% if s.seat_assignment %}
+                            <span class="badge bg-primary">Seat #{{ s.seat_assignment.seat.seat_number }}</span>
+                        {% else %}
+                            <span class="text-muted small">—</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if s.is_active %}
+                            <span class="badge bg-success">Active</span>
+                        {% else %}
+                            <span class="badge bg-secondary">Inactive</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-success fw-semibold">₹{{ s.total_paid }}</td>
+                    <td class="fw-bold {% if s.total_outstanding_due > 0 %}text-danger{% else %}text-muted{% endif %}">₹{{ s.total_outstanding_due }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8" class="text-center text-muted py-4">No student records found.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Automatic Backup Settings — {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <a href="{% url 'backup_restore:dashboard' %}" class="btn btn-sm btn-link ps-0 mb-2"><i class="bi bi-arrow-left"></i> Back to Database &amp; Backup</a>
+
+        <div class="card card-jc p-4">
+            <h4 class="mb-3"><i class="bi bi-calendar-check text-primary"></i> Automatic Backup Settings</h4>
+            <p class="text-muted small mb-4">Configure automatic daily backups and retention limits to ensure continuous safety of your data without manual effort.</p>
+
+            <form method="post">
+                {% csrf_token %}
+
+                <div class="form-check form-switch mb-3">
+                    <input class="form-check-input" type="checkbox" role="switch" id="id_is_active" name="is_active" {% if schedule.is_active %}checked{% endif %}>
+                    <label class="form-check-label fw-semibold" for="id_is_active">Enable Automatic Scheduled Backups</label>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Backup Frequency</label>
+                    <select name="frequency" class="form-select">
+                        <option value="DAILY" {% if schedule.frequency == "DAILY" %}selected{% endif %}>Daily</option>
+                        <option value="WEEKLY" {% if schedule.frequency == "WEEKLY" %}selected{% endif %}>Weekly</option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Scheduled Time (24h)</label>
+                    <input type="time" name="run_time" value="{{ schedule.run_time|time:'H:i' }}" class="form-control">
+                    <div class="form-text">Recommended: 20:00 (8:00 PM) after daily institute hours.</div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label">Retention Count (Backups to Keep)</label>
+                    <input type="number" name="retention_count" value="{{ schedule.retention_count }}" min="1" max="365" class="form-control">
+                    <div class="form-text">Older successful backups exceeding this count are automatically purged. The newest valid backup is never deleted.</div>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary w-100 py-2">
+                        <i class="bi bi-check-circle"></i> Save Schedule Settings
+                    </button>
+                    <a href="{% url 'backup_restore:dashboard' %}" class="btn btn-outline-secondary py-2">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

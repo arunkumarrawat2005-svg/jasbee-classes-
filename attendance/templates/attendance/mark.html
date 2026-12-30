@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Mark Attendance{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h2 class="mb-0">Mark Attendance</h2>
+    <form method="get" class="d-flex align-items-center gap-2">
+        <label class="mb-0">Date:</label>
+        <input type="date" name="date" value="{{ target_date|date:'Y-m-d' }}" class="form-control"
+               onchange="this.form.submit()">
+    </form>
+</div>
+
+<form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="date" value="{{ target_date|date:'Y-m-d' }}">
+
+    <div class="d-flex gap-2 mb-3">
+        <button type="submit" name="bulk_action" value="all_present" class="btn btn-outline-success btn-sm"
+                onclick="return confirm('Mark ALL students Present for {{ target_date|date:"d M Y" }}?');">
+            <i class="bi bi-check-all"></i> Mark All Present
+        </button>
+        <button type="submit" name="bulk_action" value="all_absent" class="btn btn-outline-danger btn-sm"
+                onclick="return confirm('Mark ALL students Absent for {{ target_date|date:"d M Y" }}?');">
+            <i class="bi bi-x-lg"></i> Mark All Absent
+        </button>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-striped align-middle">
+            <thead>
+                <tr>
+                    <th>Student</th>
+                    <th>Seat</th>
+                    <th>Father's Name</th>
+                    <th>Course / Batch</th>
+                    <th class="text-center">Present</th>
+                    <th class="text-center">Absent</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                <tr>
+                    <td>{{ row.student.name }} <span class="text-muted small">({{ row.student.student_id }})</span></td>
+                    <td>
+                        {% if row.student.seat_assignment %}
+                            <span class="badge bg-primary">Seat #{{ row.student.seat_assignment.seat.seat_number }}</span>
+                        {% else %}
+                            <span class="text-muted small">—</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ row.student.father_name }}</td>
+                    <td>
+                        {% with sa=row.student.seat_assignment %}
+                            {% if sa %}{{ sa.course|default:"—" }} / {{ sa.batch|default:"—" }}{% else %}<span class="text-muted">Unassigned</span>{% endif %}
+                        {% endwith %}
+                    </td>
+                    <td class="text-center">
+                        <input type="radio" name="status_{{ row.student.pk }}" value="PRESENT"
+                               {% if row.status == "PRESENT" %}checked{% endif %}>
+                    </td>
+                    <td class="text-center">
+                        <input type="radio" name="status_{{ row.student.pk }}" value="ABSENT"
+                               {% if row.status == "ABSENT" %}checked{% endif %}>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5">No active students found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> Save Attendance</button>
+</form>
+{% endblock %}

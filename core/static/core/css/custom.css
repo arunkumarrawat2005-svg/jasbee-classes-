@@ -34,7 +34,7 @@ body {
     color: var(--jc-gold);
 }
 
-.badge-cash { background-color: #2a9d8f; }
+.badge-cash { background-color: #22a55a; }
 .badge-online { background-color: #4361ee; }
 
 .table-jc thead {
@@ -95,11 +95,26 @@ body {
 }
 
 .seat-available {
-    background-color: #2a9d8f;
+    background-color: #22a55a;
 }
 
 .seat-occupied {
     background-color: #e63946;
+}
+
+.seat-dimmed {
+    opacity: 0.2;
+    filter: grayscale(60%);
+}
+
+.kpi-clickable {
+    transition: transform .12s ease, box-shadow .12s ease;
+    cursor: pointer;
+}
+
+.kpi-clickable:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(20, 33, 61, 0.12);
 }
 
 .seat-legend {
@@ -112,7 +127,7 @@ body {
 }
 
 .seat-legend.seat-available {
-    background-color: #2a9d8f;
+    background-color: #22a55a;
 }
 
 .seat-legend.seat-occupied {
@@ -127,4 +142,63 @@ body {
 .module-card:hover {
     transform: translateY(-3px);
     box-shadow: 0 6px 18px rgba(20, 33, 61, 0.12);
+}
+
+.kpi-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 0.5rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+}
+
+.kpi-icon-primary {
+    background-color: rgba(67, 97, 238, 0.12);
+    color: #4361ee;
+}
+
+.kpi-icon-success {
+    background-color: rgba(42, 157, 143, 0.12);
+    color: #22a55a;
+}
+
+.kpi-icon-warning {
+    background-color: rgba(252, 163, 17, 0.15);
+    color: #b8860b;
+}
+
+.seat-highlighted {
+    outline: 3px solid var(--jc-gold);
+    outline-offset: 2px;
+    animation: seat-pulse 1.2s ease-in-out 2;
+}
+
+@keyframes seat-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(252, 163, 17, 0.6); }
+    50% { box-shadow: 0 0 0 8px rgba(252, 163, 17, 0); }
+}
+
+/* Photo crop widget on the student form */
+.photo-crop-preview {
+    max-width: 100%;
+    max-height: 320px;
+    display: block;
+    margin: 0 auto;
+}
+
+.photo-crop-wrapper {
+    background: #f0f1f5;
+    border-radius: 0.6rem;
+    padding: 0.75rem;
+}
+
+.photo-current-thumb {
+    width: 90px;
+    height: 90px;
+    object-fit: cover;
+    border-radius: 0.6rem;
+    border: 1px solid rgba(20, 33, 61, 0.1);
 }

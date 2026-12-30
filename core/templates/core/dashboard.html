@@ -1,162 +1,336 @@
 {% extends "base.html" %}
 {% block title %}Dashboard — {{ SITE_NAME }}{% endblock %}
+
 {% block content %}
-<h3 class="mb-4">Dashboard</h3>
-
-<div class="row g-3 mb-4">
-    <div class="col-6 col-md-3">
-        <div class="card stat-card p-3 h-100">
-            <div class="text-muted small">Active students</div>
-            <div class="stat-value">{{ total_students }}</div>
-        </div>
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+        <h3 class="mb-0 fw-bold">Dashboard</h3>
+        <p class="text-muted small mb-0">Live business overview and operational summary for today.</p>
     </div>
-    <div class="col-6 col-md-3">
-        <div class="card stat-card p-3 h-100">
-            <div class="text-muted small">Collected this month</div>
-            <div class="stat-value">₹{{ this_month_total }}</div>
-        </div>
-    </div>
-    <div class="col-6 col-md-3">
-        <div class="card stat-card p-3 h-100">
-            <div class="text-muted small">Pending payments</div>
-            <div class="stat-value">{{ pending_payments_count }}</div>
-        </div>
-    </div>
-    <div class="col-6 col-md-3">
-        <div class="card stat-card p-3 h-100">
-            <div class="text-muted small">Total to recover</div>
-            <div class="stat-value">₹{{ total_to_recover }}</div>
-        </div>
-    </div>
-    {% if total_seats is not None %}
-    <div class="col-6 col-md-3">
-        <div class="card stat-card p-3 h-100">
-            <div class="text-muted small">Occupied seats</div>
-            <div class="stat-value">{{ occupied_seats }} / {{ total_seats }}</div>
-        </div>
-    </div>
-    <div class="col-6 col-md-3">
-        <div class="card stat-card p-3 h-100">
-            <div class="text-muted small">Available seats</div>
-            <div class="stat-value">{{ available_seats }}</div>
-        </div>
-    </div>
-    {% endif %}
-</div>
-
-<h6 class="text-muted mb-3">Modules</h6>
-<div class="row g-3 mb-4">
-    <div class="col-6 col-md-4 col-lg-2">
-        <a href="{% url 'student_list' %}" class="text-decoration-none">
-            <div class="card card-jc p-3 text-center h-100 module-card">
-                <i class="bi bi-people fs-2 text-primary"></i>
-                <div class="small mt-2">Students</div>
-            </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <a href="{% url 'seat_map' %}" class="btn btn-info text-white btn-sm shadow-sm">
+            <i class="bi bi-grid-3x3-gap"></i> Seating Plan
         </a>
-    </div>
-    <div class="col-6 col-md-4 col-lg-2">
-        <a href="{% url 'payment_list' %}" class="text-decoration-none">
-            <div class="card card-jc p-3 text-center h-100 module-card">
-                <i class="bi bi-cash-coin fs-2 text-primary"></i>
-                <div class="small mt-2">Payments</div>
-            </div>
+        <a href="{% url 'record_payment' %}" class="btn btn-success btn-sm shadow-sm">
+            <i class="bi bi-cash-coin"></i> Record Payment
         </a>
-    </div>
-    <div class="col-6 col-md-4 col-lg-2">
-        <a href="{% url 'seat_map' %}" class="text-decoration-none">
-            <div class="card card-jc p-3 text-center h-100 module-card">
-                <i class="bi bi-grid-3x3-gap fs-2 text-primary"></i>
-                <div class="small mt-2">Seat Map</div>
-            </div>
+        <a href="{% url 'attendance:mark' %}" class="btn btn-primary btn-sm shadow-sm">
+            <i class="bi bi-calendar-check"></i> Mark Attendance
         </a>
-    </div>
-    <div class="col-6 col-md-4 col-lg-2">
-        <a href="{% url 'reminder_log' %}" class="text-decoration-none">
-            <div class="card card-jc p-3 text-center h-100 module-card">
-                <i class="bi bi-envelope-paper fs-2 text-primary"></i>
-                <div class="small mt-2">Reminders</div>
-            </div>
-        </a>
-    </div>
-    <div class="col-6 col-md-4 col-lg-2">
-        <a href="{% url 'balance_sheet' %}" class="text-decoration-none">
-            <div class="card card-jc p-3 text-center h-100 module-card">
-                <i class="bi bi-graph-up fs-2 text-primary"></i>
-                <div class="small mt-2">Reports</div>
-            </div>
-        </a>
-    </div>
-    <div class="col-6 col-md-4 col-lg-2">
-        <a href="{% url 'export_students' %}" class="text-decoration-none">
-            <div class="card card-jc p-3 text-center h-100 module-card">
-                <i class="bi bi-download fs-2 text-primary"></i>
-                <div class="small mt-2">Export Data</div>
-            </div>
+        <a href="{% url 'student_create' %}" class="btn btn-outline-primary btn-sm shadow-sm">
+            <i class="bi bi-person-plus"></i> Add Student
         </a>
     </div>
 </div>
 
-<div class="row g-3">
-    <div class="col-lg-6">
+<!-- Key Business Metric Cards -->
+<div class="row g-3 mb-4">
+    <!-- Active Students -->
+    <div class="col-6 col-md-4 col-lg-3">
+        <a href="{% url 'student_list' %}" class="text-decoration-none text-reset">
+            <div class="card stat-card p-3 h-100 kpi-clickable">
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <span class="kpi-icon kpi-icon-primary"><i class="bi bi-people"></i></span>
+                    <div class="text-muted small">Active Students</div>
+                </div>
+                <div class="stat-value">{{ total_students }}</div>
+                <div class="small text-muted mt-1">{{ paid_students_count }} Paid &bull; {{ due_students_count }} Due</div>
+            </div>
+        </a>
+    </div>
+
+    <!-- Seats Overview -->
+    <div class="col-6 col-md-4 col-lg-3">
+        <a href="{% url 'seat_map' %}" class="text-decoration-none text-reset">
+            <div class="card stat-card p-3 h-100 kpi-clickable">
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <span class="kpi-icon kpi-icon-primary"><i class="bi bi-grid-3x3-gap"></i></span>
+                    <div class="text-muted small">Seating Status</div>
+                </div>
+                <div class="stat-value">
+                    {% if total_seats is not None %}
+                        {{ occupied_seats }} <span class="fs-6 text-muted">/ {{ total_seats }}</span>
+                    {% else %}
+                        —
+                    {% endif %}
+                </div>
+                <div class="small text-success mt-1">
+                    {% if available_seats is not None %}
+                        <i class="bi bi-check2-circle"></i> {{ available_seats }} Available Seats
+                    {% endif %}
+                </div>
+            </div>
+        </a>
+    </div>
+
+    <!-- Today's Attendance -->
+    <div class="col-6 col-md-4 col-lg-3">
+        <a href="{% url 'attendance:mark' %}" class="text-decoration-none text-reset">
+            <div class="card stat-card p-3 h-100 kpi-clickable">
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <span class="kpi-icon kpi-icon-success"><i class="bi bi-calendar-check"></i></span>
+                    <div class="text-muted small">Today's Attendance</div>
+                </div>
+                <div class="stat-value">
+                    {% if present_today_count is not None %}
+                        {{ present_today_count }} <span class="fs-6 text-muted">({{ attendance_pct_today }}%)</span>
+                    {% else %}
+                        —
+                    {% endif %}
+                </div>
+                <div class="small text-muted mt-1">{{ absent_today_count|default:0 }} Absent Today</div>
+            </div>
+        </a>
+    </div>
+
+    <!-- Today's Collection -->
+    <div class="col-6 col-md-4 col-lg-3">
+        <a href="{% url 'payment_list' %}" class="text-decoration-none text-reset">
+            <div class="card stat-card p-3 h-100 kpi-clickable">
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <span class="kpi-icon kpi-icon-success"><i class="bi bi-cash"></i></span>
+                    <div class="text-muted small">Today's Collection</div>
+                </div>
+                <div class="stat-value text-success">₹{{ today_total }}</div>
+                <div class="small text-muted mt-1">Month: ₹{{ this_month_total }}</div>
+            </div>
+        </a>
+    </div>
+
+    <!-- Current Outstanding Dues -->
+    <div class="col-6 col-md-4 col-lg-3">
+        <a href="{% url 'due_payments' %}" class="text-decoration-none text-reset">
+            <div class="card stat-card p-3 h-100 kpi-clickable">
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <span class="kpi-icon kpi-icon-warning"><i class="bi bi-exclamation-circle"></i></span>
+                    <div class="text-muted small">Current Cycle Dues</div>
+                </div>
+                <div class="stat-value text-warning">₹{{ total_current_due }}</div>
+                <div class="small text-muted mt-1">From active cycles</div>
+            </div>
+        </a>
+    </div>
+
+    <!-- Previous Outstanding Dues -->
+    <div class="col-6 col-md-4 col-lg-3">
+        <a href="{% url 'due_payments' %}" class="text-decoration-none text-reset">
+            <div class="card stat-card p-3 h-100 kpi-clickable">
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <span class="kpi-icon kpi-icon-danger"><i class="bi bi-hourglass-split"></i></span>
+                    <div class="text-muted small">Previous Dues</div>
+                </div>
+                <div class="stat-value text-danger">₹{{ total_previous_due }}</div>
+                <div class="small text-muted mt-1">Total Due: ₹{{ total_outstanding }}</div>
+            </div>
+        </a>
+    </div>
+
+    <!-- Overdue Students -->
+    <div class="col-6 col-md-4 col-lg-3">
+        <a href="{% url 'student_list' %}?fee_status=overdue" class="text-decoration-none text-reset">
+            <div class="card stat-card p-3 h-100 kpi-clickable">
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <span class="kpi-icon kpi-icon-danger"><i class="bi bi-alarm"></i></span>
+                    <div class="text-muted small">Overdue Students</div>
+                </div>
+                <div class="stat-value text-danger">{{ overdue_students_count }}</div>
+                <div class="small text-muted mt-1">Due date passed</div>
+            </div>
+        </a>
+    </div>
+
+    <!-- Backup Health -->
+    <div class="col-6 col-md-4 col-lg-3">
+        <a href="{% url 'backup_restore:dashboard' %}" class="text-decoration-none text-reset">
+            <div class="card stat-card p-3 h-100 kpi-clickable">
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <span class="kpi-icon {% if health_info.health == 'healthy' %}kpi-icon-success{% elif health_info.health == 'attention' %}kpi-icon-warning{% else %}kpi-icon-danger{% endif %}">
+                        <i class="bi bi-shield-check"></i>
+                    </span>
+                    <div class="text-muted small">Backup System</div>
+                </div>
+                <div class="stat-value fs-5 mt-1">
+                    {% if health_info.health == 'healthy' %}
+                        <span class="text-success"><i class="bi bi-check-circle-fill"></i> Healthy</span>
+                    {% elif health_info.health == 'attention' %}
+                        <span class="text-warning"><i class="bi bi-exclamation-triangle-fill"></i> Attention</span>
+                    {% else %}
+                        <span class="text-danger"><i class="bi bi-x-circle-fill"></i> Critical</span>
+                    {% endif %}
+                </div>
+                <div class="small text-muted mt-1">
+                    {% if health_info.last_backup %}
+                        Last: {{ health_info.last_backup.created_at|date:"d M, h:i A" }}
+                    {% else %}
+                        No backup taken yet
+                    {% endif %}
+                </div>
+            </div>
+        </a>
+    </div>
+</div>
+
+<!-- Revenue Trend & Due Students -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-7">
         <div class="card card-jc p-3 h-100">
-            <h6 class="mb-3"><i class="bi bi-exclamation-circle text-warning"></i> Outstanding balances</h6>
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="mb-0 fw-bold"><i class="bi bi-graph-up-arrow text-primary"></i> Collections Trend (Last 6 Months)</h6>
+                <a href="{% url 'balance_sheet' %}" class="btn btn-sm btn-link p-0">Detailed Report</a>
+            </div>
+            <canvas id="revenueTrendChart" height="110"></canvas>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card card-jc p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="mb-0 fw-bold"><i class="bi bi-exclamation-circle text-warning"></i> Outstanding Balances</h6>
+                <a href="{% url 'due_payments' %}" class="btn btn-sm btn-link p-0">View All Dues</a>
+            </div>
             {% if students_with_dues %}
-                <div class="table-responsive">
-                    <table class="table table-sm mb-0">
-                        <thead><tr><th>Student</th><th>Total fee</th><th>Paid</th><th>Due</th></tr></thead>
-                        <tbody>
-                        {% for s in students_with_dues %}
+                <div class="table-responsive" style="max-height: 250px; overflow-y: auto;">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead>
                             <tr>
-                                <td><a href="{% url 'student_detail' s.student_id %}">{{ s.name }}</a></td>
-                                <td>₹{{ s.total_fee }}</td>
-                                <td>₹{{ s.total_paid }}</td>
-                                <td><span class="badge bg-warning text-dark">₹{{ s.amount_due }}</span></td>
+                                <th>Student</th>
+                                <th>Status</th>
+                                <th class="text-end">Due (₹)</th>
                             </tr>
-                        {% endfor %}
+                        </thead>
+                        <tbody>
+                            {% for s in students_with_dues %}
+                            <tr>
+                                <td>
+                                    <a href="{% url 'student_detail' s.student_id %}" class="fw-semibold text-decoration-none">
+                                        {{ s.name }}
+                                    </a>
+                                    <div class="small text-muted">{{ s.student_id }}</div>
+                                </td>
+                                <td>
+                                    <span class="badge {% if s.payment_status == 'OVERDUE' %}bg-danger{% else %}bg-warning text-dark{% endif %}">
+                                        {{ s.get_payment_status_display }}
+                                    </span>
+                                </td>
+                                <td class="text-end fw-bold text-danger">₹{{ s.total_outstanding_due }}</td>
+                            </tr>
+                            {% endfor %}
                         </tbody>
                     </table>
                 </div>
             {% else %}
-                <p class="text-muted small mb-0">Everyone is paid up 🎉</p>
+                <div class="text-center py-4 text-muted">
+                    <i class="bi bi-emoji-smile text-success display-6"></i>
+                    <p class="mt-2 mb-0">All active students are fully paid up!</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Recent Payments & Recent Admissions -->
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card card-jc p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="mb-0 fw-bold"><i class="bi bi-receipt text-primary"></i> Recent Payments</h6>
+                <a href="{% url 'payment_list' %}" class="btn btn-sm btn-link p-0">All Payments</a>
+            </div>
+            {% if recent_payments %}
+                <ul class="list-group list-group-flush">
+                    {% for p in recent_payments %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
+                            <div>
+                                <a href="{% url 'student_detail' p.student.student_id %}" class="fw-semibold text-decoration-none">
+                                    {{ p.student.name }}
+                                </a>
+                                <div class="small text-muted">{{ p.payment_date|date:"d M Y" }} &bull; <span class="badge {% if p.method == 'CASH' %}badge-cash{% else %}badge-online{% endif %} text-white">{{ p.get_method_display }}</span></div>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="fw-bold text-success">₹{{ p.amount }}</span>
+                                <a href="{% url 'payment_receipt' p.pk %}" class="btn btn-sm btn-outline-secondary" title="Receipt">
+                                    <i class="bi bi-printer"></i>
+                                </a>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="text-muted small mb-0 py-3 text-center">No payments recorded yet.</p>
             {% endif %}
         </div>
     </div>
 
     <div class="col-lg-6">
-        <div class="card card-jc p-3 h-100 mb-3">
-            <h6 class="mb-3"><i class="bi bi-receipt"></i> Recent payments</h6>
-            {% if recent_payments %}
-                <ul class="list-group list-group-flush">
-                    {% for p in recent_payments %}
-                        <li class="list-group-item d-flex justify-content-between align-items-center px-0">
-                            <div>
-                                <div>{{ p.student.name }}</div>
-                                <span class="badge {% if p.method == 'CASH' %}badge-cash{% else %}badge-online{% endif %} text-white">{{ p.get_method_display }}</span>
-                            </div>
-                            <span>₹{{ p.amount }}</span>
-                        </li>
-                    {% endfor %}
-                </ul>
-            {% else %}
-                <p class="text-muted small mb-0">No payments recorded yet.</p>
-            {% endif %}
-        </div>
-
-        <div class="card card-jc p-3">
-            <h6 class="mb-3"><i class="bi bi-person-plus"></i> Recent admissions</h6>
+        <div class="card card-jc p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="mb-0 fw-bold"><i class="bi bi-person-plus text-primary"></i> Recent Admissions</h6>
+                <a href="{% url 'student_list' %}" class="btn btn-sm btn-link p-0">All Students</a>
+            </div>
             {% if recent_admissions %}
                 <ul class="list-group list-group-flush">
                     {% for s in recent_admissions %}
-                        <li class="list-group-item d-flex justify-content-between align-items-center px-0">
-                            <a href="{% url 'student_detail' s.student_id %}">{{ s.name }}</a>
-                            <span class="text-muted small">{{ s.joined_date }}</span>
+                        <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
+                            <div class="d-flex align-items-center gap-2">
+                                {% if s.photo_thumbnail %}
+                                    <img src="{{ s.photo_thumbnail.url }}" class="rounded-circle" style="width:32px;height:32px;object-fit:cover;">
+                                {% else %}
+                                    <i class="bi bi-person-circle fs-4 text-secondary"></i>
+                                {% endif %}
+                                <div>
+                                    <a href="{% url 'student_detail' s.student_id %}" class="fw-semibold text-decoration-none">
+                                        {{ s.name }}
+                                    </a>
+                                    <div class="small text-muted">{{ s.student_id }}</div>
+                                </div>
+                            </div>
+                            <span class="small text-muted">Joined: {{ s.joined_date|date:"d M Y" }}</span>
                         </li>
                     {% endfor %}
                 </ul>
             {% else %}
-                <p class="text-muted small mb-0">No students added yet.</p>
+                <p class="text-muted small mb-0 py-3 text-center">No students added yet.</p>
             {% endif %}
         </div>
     </div>
 </div>
+{% endblock %}
+
+{{ revenue_trend_labels|json_script:"revenue-trend-labels" }}
+{{ revenue_trend_values|json_script:"revenue-trend-values" }}
+
+{% block extra_js %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js" crossorigin="anonymous"></script>
+<script>
+const revenueTrendLabels = JSON.parse(document.getElementById('revenue-trend-labels').textContent);
+const revenueTrendValues = JSON.parse(document.getElementById('revenue-trend-values').textContent);
+new Chart(document.getElementById('revenueTrendChart'), {
+    type: 'line',
+    data: {
+        labels: revenueTrendLabels,
+        datasets: [{
+            label: 'Collected (₹)',
+            data: revenueTrendValues,
+            borderColor: '#1e3a8a',
+            backgroundColor: 'rgba(30, 58, 138, 0.1)',
+            fill: true,
+            tension: 0.3,
+            borderWidth: 2,
+            pointBackgroundColor: '#1e3a8a',
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: {
+            y: {
+                beginAtZero: true,
+                ticks: {
+                    callback: function(value) { return '₹' + value; }
+                }
+            }
+        },
+    }
+});
+</script>
 {% endblock %}

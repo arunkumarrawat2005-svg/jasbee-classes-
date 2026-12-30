@@ -1,0 +1,123 @@
+name: Security & Django Checks
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+  schedule:
+    - cron: "0 4 * * 1" # Weekly dependency & secret check
+
+concurrency:
+  group: security-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  secret-scan:
+    name: Secret Scan (Gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install Gitleaks
+        run: |
+          curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz \
+            | tar -xz -C /usr/local/bin gitleaks
+
+      - name: Run Gitleaks (redacted output)
+        run: gitleaks detect --source . --redact --verbose --no-banner
+
+  static-and-deps:
+    name: SAST (Bandit & Semgrep) & Dependency Audit (pip-audit)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install security scanners
+        run: pip install --no-cache-dir bandit pip-audit semgrep
+
+      - name: Run Bandit
+        run: bandit -r core seating attendance backup_restore jasbee_classes -x "**/tests/*,**/migrations/*" -ll
+
+      - name: Run Semgrep (Python/Django security rules)
+        run: semgrep --config p/python --config p/django --config p/owasp-top-ten --error --exclude tests .
+
+      - name: Run pip-audit
+        run: pip-audit -r requirements.txt --strict
+
+  django-verify:
+    name: Django Checks, Migrations & Tests
+    runs-on: ubuntu-latest
+    env:
+      ALLOWED_HOSTS: "example.com"
+      DB_ENGINE: "mysql"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install --no-cache-dir -r requirements.txt
+
+      - name: Generate ephemeral CI-only keys
+        run: |
+          SK="$(python -c 'from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())')"
+          BK="$(python -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())')"
+          DBP="$(python -c 'import secrets; print(secrets.token_urlsafe(24))')"
+          echo "::add-mask::$SK"
+          echo "::add-mask::$BK"
+          echo "::add-mask::$DBP"
+          echo "DJANGO_SECRET_KEY=$SK" >> "$GITHUB_ENV"
+          echo "BACKUP_ENCRYPTION_KEY=$BK" >> "$GITHUB_ENV"
+          echo "DB_PASSWORD=$DBP" >> "$GITHUB_ENV"
+
+      - name: Django system check
+        env:
+          DEBUG: "False"
+          BACKUP_REQUIRE_ENCRYPTION: "True"
+        run: python manage.py check
+
+      - name: Django deployment check
+        env:
+          DEBUG: "False"
+          BACKUP_REQUIRE_ENCRYPTION: "True"
+          DB_ENGINE: "sqlite3"
+          DB_NAME: "ci_check.sqlite3"
+        run: python manage.py check --deploy
+
+      - name: Check migrations consistency
+        env:
+          DJANGO_TEST: "1"
+          DEBUG: "False"
+          BACKUP_REQUIRE_ENCRYPTION: "True"
+        run: python manage.py makemigrations --check --dry-run
+
+      - name: Run full Django test suite
+        env:
+          DJANGO_TEST: "1"
+          DEBUG: "True"
+          BACKUP_REQUIRE_ENCRYPTION: "False"
+          BACKUP_ENCRYPTION_KEY: ""
+        run: python manage.py test

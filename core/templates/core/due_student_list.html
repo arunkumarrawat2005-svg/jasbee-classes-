@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Due Students — {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<h3 class="mb-4">Due Students</h3>
+
+<div class="card card-jc">
+    <div class="table-responsive">
+        <table class="table table-jc table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Student</th>
+                    <th>Phone</th>
+                    <th>Due (total fee)</th>
+                    <th>Overdue cycles</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in students %}
+                <tr>
+                    <td><a href="{% url 'student_detail' s.student_id %}">{{ s.name }}</a></td>
+                    <td>{{ s.phone_number }}</td>
+                    <td>{% if s.amount_due > 0 %}<span class="badge bg-warning text-dark">₹{{ s.amount_due }}</span>{% else %}—{% endif %}</td>
+                    <td>
+                        {% for r in s.due_fee_records %}
+                            <span class="badge {% if r.reminder_enabled %}bg-danger{% else %}bg-secondary{% endif %} me-1" title="{% if not r.reminder_enabled %}Reminder cancelled{% endif %}">
+                                {{ r.cycle_start|date:"M Y" }} — ₹{{ r.due_amount }}
+                            </span>
+                        {% empty %}—{% endfor %}
+                    </td>
+                    <td><a href="{% url 'student_detail' s.student_id %}" class="btn btn-sm btn-outline-primary">View</a></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" class="text-center text-muted py-4">No students currently due. 🎉</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

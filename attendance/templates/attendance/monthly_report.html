@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Monthly Attendance Report{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h2 class="mb-0">Monthly Attendance Report — {{ month_start|date:"F Y" }}</h2>
+    <div>
+        <a href="{% url 'attendance:export_monthly' 'csv' %}?{{ request.GET.urlencode }}" class="btn btn-outline-secondary btn-sm">CSV</a>
+        <a href="{% url 'attendance:export_monthly' 'excel' %}?{{ request.GET.urlencode }}" class="btn btn-outline-secondary btn-sm">Excel</a>
+        <a href="{% url 'attendance:export_monthly' 'pdf' %}?{{ request.GET.urlencode }}" class="btn btn-outline-secondary btn-sm">PDF</a>
+    </div>
+</div>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-6 col-md-3">{{ form.month }}</div>
+    <div class="col-6 col-md-3">{{ form.course }}</div>
+    <div class="col-6 col-md-3">{{ form.batch }}</div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-outline-primary"><i class="bi bi-search"></i> Apply</button>
+    </div>
+</form>
+
+<div class="table-responsive">
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th><a href="?{{ request.GET.urlencode }}&sort={% if sort == 'name' %}-name{% else %}name{% endif %}">Student</a></th>
+                <th><a href="?{{ request.GET.urlencode }}&sort={% if sort == 'present' %}-present{% else %}present{% endif %}">Present</a></th>
+                <th><a href="?{{ request.GET.urlencode }}&sort={% if sort == 'absent' %}-absent{% else %}absent{% endif %}">Absent</a></th>
+                <th><a href="?{{ request.GET.urlencode }}&sort={% if sort == 'percentage' %}-percentage{% else %}percentage{% endif %}">Attendance %</a></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in rows %}
+            <tr>
+                <td>{{ row.student.name }} <span class="text-muted small">({{ row.student.student_id }})</span></td>
+                <td>{{ row.present }}</td>
+                <td>{{ row.absent }}</td>
+                <td>{% if row.percentage is None %}<span class="text-muted">No records</span>{% else %}{{ row.percentage }}%{% endif %}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4">No students found for these filters.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

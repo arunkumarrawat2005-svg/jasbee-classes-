@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Confirm Restore — {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card card-jc p-4">
+            <h4 class="text-danger mb-3"><i class="bi bi-exclamation-triangle-fill"></i> Confirm Database &amp; Media Restore</h4>
+
+            <div class="alert alert-warning">
+                <strong>Important Notice:</strong> Restoring this backup will replace current database tables and student photos with the contents of this backup archive.
+                <div class="mt-2 small">
+                    <i class="bi bi-shield-lock-fill text-success"></i> <strong>Safety Protection:</strong> The system will automatically generate a <strong>PRE_RESTORE safety snapshot</strong> before proceeding so current data can be recovered if needed.
+                </div>
+            </div>
+
+            <div class="card bg-light p-3 mb-4">
+                <h6 class="fw-bold mb-2">Backup Archive Metadata</h6>
+                <table class="table table-sm table-borderless mb-0">
+                    <tbody>
+                        <tr><th style="width: 180px;" class="text-muted">Filename:</th><td class="font-monospace fw-semibold">{{ filename }}</td></tr>
+                        <tr><th class="text-muted">Created At:</th><td>{% if system_info.created_at %}{{ system_info.created_at }}{% elif system_info.generated_at %}{{ system_info.generated_at }}{% else %}—{% endif %}</td></tr>
+                        <tr><th class="text-muted">Backup Type:</th><td>{{ system_info.backup_type|default:"Full Archive" }}</td></tr>
+                        <tr><th class="text-muted">Database Engine:</th><td>{{ system_info.db_engine|default:"—" }}</td></tr>
+                        <tr><th class="text-muted">Checksum:</th><td class="font-monospace small">{{ checksum }}</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="d-flex gap-2">
+                {% if from_history_pk %}
+                    <form method="post" action="{% url 'backup_restore:restore_from_history' from_history_pk %}" class="w-100" onsubmit="return confirm('Restore database & media from this backup archive?');">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-danger w-100 py-2">
+                            <i class="bi bi-arrow-counterclockwise"></i> Proceed with Restore
+                        </button>
+                    </form>
+                {% else %}
+                    <form method="post" action="{% url 'backup_restore:confirm_restore' %}" class="w-100" onsubmit="return confirm('Restore database & media from this uploaded archive?');">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-danger w-100 py-2">
+                            <i class="bi bi-arrow-counterclockwise"></i> Proceed with Restore
+                        </button>
+                    </form>
+                {% endif %}
+                <a href="{% url 'backup_restore:history' %}" class="btn btn-outline-secondary w-50 py-2">Cancel</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

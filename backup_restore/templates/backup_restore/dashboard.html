@@ -1,0 +1,249 @@
+{% extends "base.html" %}
+{% block title %}Database & Backup — {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+        <h3 class="mb-0"><i class="bi bi-database-check text-primary"></i> Database &amp; Backup</h3>
+        <p class="text-muted small mb-0">Protect and manage your student data, fee history, media photos, and system backups.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createBackupModal">
+            <i class="bi bi-cloud-arrow-down-fill"></i> Create Backup Now
+        </button>
+        <a href="{% url 'backup_restore:upload' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-cloud-arrow-up"></i> Upload &amp; Restore
+        </a>
+        <a href="{% url 'backup_restore:history' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-clock-history"></i> Backup History
+        </a>
+        <a href="{% url 'backup_restore:scheduler' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-gear"></i> Schedule Settings
+        </a>
+    </div>
+</div>
+
+<!-- Modal: Choose Backup Destination -->
+<div class="modal fade" id="createBackupModal" tabindex="-1" aria-labelledby="createBackupModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" action="{% url 'backup_restore:create' %}">
+                {% csrf_token %}
+                <div class="modal-header">
+                    <h5 class="modal-title" id="createBackupModalLabel"><i class="bi bi-cloud-arrow-down text-primary"></i> Create System Backup</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted small mb-3">
+                        A full backup archive containing database records, student photos, and verification manifest will be generated.
+                    </p>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Save Backup Copy To Custom Directory (Optional):</label>
+                        <input type="text" name="custom_destination" class="form-control" placeholder="e.g. D:\Backups or E:\Jasbee_Pendrive">
+                        <div class="form-text text-muted">Leave empty to save in default application backups folder. You can also download the ZIP directly anytime.</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-check-circle"></i> Start Backup</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- System & Health Status Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-4 col-lg-3">
+        <div class="card stat-card p-3 h-100">
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <span class="kpi-icon {% if health_info.health == 'healthy' %}kpi-icon-success{% elif health_info.health == 'attention' %}kpi-icon-warning{% else %}kpi-icon-danger{% endif %}">
+                    <i class="bi bi-heart-pulse"></i>
+                </span>
+                <div class="text-muted small">System Health</div>
+            </div>
+            <div class="stat-value fs-5">
+                {% if health_info.health == 'healthy' %}
+                    <span class="text-success"><i class="bi bi-check-circle-fill"></i> Healthy</span>
+                {% elif health_info.health == 'attention' %}
+                    <span class="text-warning"><i class="bi bi-exclamation-triangle-fill"></i> Attention</span>
+                {% else %}
+                    <span class="text-danger"><i class="bi bi-x-circle-fill"></i> Critical</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-3">
+        <div class="card stat-card p-3 h-100">
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <span class="kpi-icon kpi-icon-primary"><i class="bi bi-database"></i></span>
+                <div class="text-muted small">Database Status</div>
+            </div>
+            <div class="stat-value fs-5">
+                {% if health_info.db_connected %}
+                    <span class="text-success"><i class="bi bi-link-45deg"></i> Connected</span>
+                {% else %}
+                    <span class="text-danger"><i class="bi bi-slash-circle"></i> Disconnected</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-3">
+        <div class="card stat-card p-3 h-100">
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <span class="kpi-icon kpi-icon-success"><i class="bi bi-shield-check"></i></span>
+                <div class="text-muted small">Last Successful Backup</div>
+            </div>
+            <div class="fs-6 fw-semibold mt-1">
+                {% if last_backup %}
+                    {{ last_backup.created_at|date:"d M Y, h:i A" }}
+                {% else %}
+                    <span class="text-muted">No backup created yet</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-3">
+        <div class="card stat-card p-3 h-100">
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <span class="kpi-icon kpi-icon-primary"><i class="bi bi-archive"></i></span>
+                <div class="text-muted small">Available Backups</div>
+            </div>
+            <div class="stat-value">{{ total_backups }} <span class="fs-6 text-muted">({{ total_size_display }})</span></div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <!-- Quick Overview Card -->
+    <div class="col-lg-6">
+        <div class="card card-jc p-3 h-100">
+            <h6 class="mb-3"><i class="bi bi-info-circle text-primary"></i> Backup System Details</h6>
+            <ul class="list-group list-group-flush small">
+                <li class="list-group-item d-flex justify-content-between px-0">
+                    <span class="text-muted">Database Engine:</span>
+                    <span class="fw-semibold">MySQL 8.0 (Local)</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between px-0">
+                    <span class="text-muted">Database Name:</span>
+                    <span class="fw-semibold">{{ health_info.db_name }}</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between px-0">
+                    <span class="text-muted">Automatic Daily Backup:</span>
+                    <span>
+                        {% if schedule.is_active %}
+                            <span class="badge bg-success">Active ({{ schedule.get_frequency_display }} @ {{ schedule.run_time }})</span>
+                        {% else %}
+                            <span class="badge bg-secondary">Disabled</span>
+                        {% endif %}
+                    </span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between px-0">
+                    <span class="text-muted">Backup Retention:</span>
+                    <span class="fw-semibold">Keep last {{ schedule.retention_count }} backups</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between px-0">
+                    <span class="text-muted">Disk Storage Free:</span>
+                    <span class="fw-semibold">{% if storage_free %}{{ storage_free|filesizeformat }} free{% else %}Available{% endif %}</span>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Recent Backups List -->
+    <div class="col-lg-6">
+        <div class="card card-jc p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="mb-0"><i class="bi bi-file-earmark-zip text-primary"></i> Recent Backups</h6>
+                <a href="{% url 'backup_restore:history' %}" class="btn btn-sm btn-link p-0">View All</a>
+            </div>
+            {% if recent_backups %}
+            <div class="table-responsive">
+                <table class="table table-sm mb-0 align-middle">
+                    <thead>
+                        <tr>
+                            <th>Filename</th>
+                            <th>Type</th>
+                            <th>Size</th>
+                            <th>Status</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for b in recent_backups %}
+                        <tr>
+                            <td class="small fw-semibold text-truncate" style="max-width: 180px;" title="{{ b.filename }}">{{ b.filename }}</td>
+                            <td><span class="badge bg-light text-dark border">{{ b.get_backup_type_display }}</span></td>
+                            <td class="small">{{ b.size_display }}</td>
+                            <td>
+                                {% if b.status == 'SUCCESS' %}
+                                    <span class="badge bg-success">Success</span>
+                                {% elif b.status == 'IN_PROGRESS' %}
+                                    <span class="badge bg-warning text-dark">In Progress</span>
+                                {% else %}
+                                    <span class="badge bg-danger">Failed</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end">
+                                {% if b.status == 'SUCCESS' %}
+                                    <a href="{% url 'backup_restore:download' b.pk %}" class="btn btn-sm btn-outline-primary" title="Download">
+                                        <i class="bi bi-download"></i>
+                                    </a>
+                                    <a href="{% url 'backup_restore:restore_from_history' b.pk %}" class="btn btn-sm btn-outline-danger" title="Restore this backup">
+                                        <i class="bi bi-arrow-counterclockwise"></i>
+                                    </a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+                <p class="text-muted small mb-0">No backup archives created yet. Click "Backup Now" above to create your first backup.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Operations Audit Log -->
+<div class="card card-jc p-3">
+    <h6 class="mb-3"><i class="bi bi-journal-text text-primary"></i> Backup &amp; Restore Audit Trail</h6>
+    {% if recent_logs %}
+    <div class="table-responsive">
+        <table class="table table-sm mb-0 align-middle">
+            <thead>
+                <tr>
+                    <th>Date &amp; Time</th>
+                    <th>Action</th>
+                    <th>Status</th>
+                    <th>User</th>
+                    <th>Details / File</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in recent_logs %}
+                <tr>
+                    <td class="small text-muted">{{ log.timestamp|date:"d M Y, h:i:s A" }}</td>
+                    <td class="fw-semibold small">{{ log.get_action_display }}</td>
+                    <td>
+                        {% if log.status == 'SUCCESS' %}
+                            <span class="badge bg-success">Success</span>
+                        {% elif log.status == 'FAILED' %}
+                            <span class="badge bg-danger">Failed</span>
+                        {% else %}
+                            <span class="badge bg-secondary">{{ log.status }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="small">{{ log.user.username|default:"System / Scheduler" }}</td>
+                    <td class="small text-muted">{{ log.backup_file|default:log.details }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+        <p class="text-muted small mb-0">No operation logs recorded yet.</p>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,11 +1,73 @@
+# Environment & Secrets (NEVER commit real environment files)
+.env
+.env.*
+!.env.example
+*.env
+
+# Databases, Backups, Exports & Sensitive Archives
+*.sqlite3
+*.sqlite3-*
+*.db
+*.sql
+*.sql.gz
+*.dump
+*.bak
+backups/
+exports/
+*.zip
+*.tar
+*.tar.gz
+*.enc
+
+# Logs & Temporary Files
+logs/
+*.log
+tmp/
+_uploads_tmp/
+
+# Uploaded Media & Static Artifacts
+/media/
+/staticfiles/
+
+# Certificates, Private Keys & Keystores
+*.pem
+*.key
+*.crt
+*.cer
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa*
+id_ed25519*
+*.ppk
+
+# Python / Virtual Environments
 __pycache__/
 *.py[cod]
-*.sqlite3
-.env
-/staticfiles/
-/media/
-/logs/
+*$py.class
 .venv/
 venv/
+env/
 *.egg-info/
+.pytest_cache/
+.coverage
+
+# OS / IDE Files
 .DS_Store
+Thumbs.db
+desktop.ini
+*.lnk
+.vscode/
+.idea/
+
+# Internal Security Audit Evidence (do not publish to public repos)
+security_audit_report.md
+SECURITY_REMEDIATION_REPORT.md
+SECURITY_VERIFICATION_REPORT.md
+SECURITY_MANUAL_ACTIONS.md
+FINAL_SECURITY_CLOSURE_REPORT.md
+FINAL_RELEASE_CHECKLIST.md
+PHASE_7_FINAL_SECURITY_SIGNOFF.md
+GITHUB_SECURITY_RELEASE_REPORT.md
+

@@ -3,6 +3,18 @@
 {% block content %}
 <h3 class="mb-4">Seat Map</h3>
 
+{% if occupancy_filter == 'occupied' %}
+<div class="alert alert-danger d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-funnel"></i> Showing occupied seats only.</span>
+    <a href="{% url 'seat_map' %}" class="btn btn-sm btn-outline-danger">Clear filter</a>
+</div>
+{% elif occupancy_filter == 'available' %}
+<div class="alert alert-success d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-funnel"></i> Showing available seats only.</span>
+    <a href="{% url 'seat_map' %}" class="btn btn-sm btn-outline-success">Clear filter</a>
+</div>
+{% endif %}
+
 <div class="row g-3 mb-4">
     <div class="col-6 col-md-3">
         <div class="card stat-card p-3 h-100">
@@ -42,9 +54,10 @@
             {% for seat in seats %}
                 {% with a=seat.assignment %}
                 <button type="button"
-                    class="seat-cell {% if seat.is_occupied %}seat-occupied{% else %}seat-available{% endif %}"
+                    class="seat-cell {% if seat.is_occupied %}seat-occupied{% else %}seat-available{% endif %} {% if occupancy_filter == 'occupied' and not seat.is_occupied %}seat-dimmed{% elif occupancy_filter == 'available' and seat.is_occupied %}seat-dimmed{% endif %}"
                     style="grid-column: {{ seat.col }}; grid-row: {{ seat.row }};"
                     data-bs-toggle="modal" data-bs-target="#seatModal"
+                    title="{% if a %}Seat {{ seat.seat_number }}&#10;{{ a.student.name }} ({{ a.student.student_id }})&#10;Course: {{ a.course|default:'—' }}&#10;Batch: {{ a.batch|default:'—' }}&#10;Phone: {{ a.student.phone_number }}&#10;Father's phone: {{ a.student.father_phone_number|default:'—' }}&#10;Monthly fee: {% if a.student.current_monthly_fee %}₹{{ a.student.current_monthly_fee }}{% else %}—{% endif %}&#10;Due: ₹{{ a.student.amount_due }}&#10;Fee status: {{ a.student.get_payment_status_display }}&#10;Admission: {{ a.student.joined_date }}{% else %}Seat {{ seat.seat_number }}&#10;Available Seat{% endif %}"
                     data-seat-number="{{ seat.seat_number }}"
                     data-seat-id="{{ seat.id }}"
                     data-occupied="{% if seat.is_occupied %}1{% else %}0{% endif %}"
@@ -53,6 +66,10 @@
                     data-course="{% if a %}{{ a.course|default:'—' }}{% endif %}"
                     data-batch="{% if a %}{{ a.batch|default:'—' }}{% endif %}"
                     data-phone="{% if a %}{{ a.student.phone_number }}{% endif %}"
+                    data-father-phone="{% if a %}{{ a.student.father_phone_number|default:'—' }}{% endif %}"
+                    data-monthly-fee="{% if a and a.student.current_monthly_fee %}₹{{ a.student.current_monthly_fee }}{% else %}—{% endif %}"
+                    data-paid-amount="{% if a %}₹{{ a.student.total_paid }}{% endif %}"
+                    data-fee-status="{% if a %}{{ a.student.get_payment_status_display }}{% endif %}"
                     data-fee-due="{% if a %}{{ a.student.amount_due }}{% endif %}"
                     data-admission-date="{% if a %}{{ a.student.joined_date }}{% endif %}"
                     data-student-url="{% if a %}{% url 'student_detail' a.student.student_id %}{% endif %}"
@@ -78,8 +95,14 @@
                     <ul class="list-group list-group-flush">
                         <li class="list-group-item"><strong>Name:</strong> <span id="mStudentName"></span></li>
                         <li class="list-group-item"><strong>Student ID:</strong> <span id="mStudentId"></span></li>
+                        <li class="list-group-item"><strong>Course:</strong> <span id="mCourse"></span></li>
                         <li class="list-group-item"><strong>Batch:</strong> <span id="mBatch"></span></li>
                         <li class="list-group-item"><strong>Phone:</strong> <span id="mPhone"></span></li>
+                        <li class="list-group-item"><strong>Father's phone:</strong> <span id="mFatherPhone"></span></li>
+                        <li class="list-group-item"><strong>Monthly fee:</strong> <span id="mMonthlyFee"></span></li>
+                        <li class="list-group-item"><strong>Paid:</strong> <span id="mPaidAmount"></span></li>
+                        <li class="list-group-item"><strong>Fee status:</strong> <span id="mFeeStatus"></span></li>
+                        <li class="list-group-item"><strong>Admission date:</strong> <span id="mAdmissionDate"></span></li>
                     </ul>
                 </div>
                 <div id="seatModalAvailable" class="d-none text-center py-3">
@@ -129,13 +152,33 @@ document.getElementById('seatModal').addEventListener('show.bs.modal', function 
     if (occupied) {
         document.getElementById('mStudentName').textContent = btn.dataset.studentName;
         document.getElementById('mStudentId').textContent = btn.dataset.studentId;
+        document.getElementById('mCourse').textContent = btn.dataset.course || '—';
         document.getElementById('mBatch').textContent = btn.dataset.batch || '—';
         document.getElementById('mPhone').textContent = btn.dataset.phone;
+        document.getElementById('mFatherPhone').textContent = btn.dataset.fatherPhone || '—';
+        document.getElementById('mMonthlyFee').textContent = btn.dataset.monthlyFee || '—';
+        document.getElementById('mPaidAmount').textContent = btn.dataset.paidAmount || '—';
+        document.getElementById('mFeeStatus').textContent = btn.dataset.feeStatus || '—';
+        document.getElementById('mAdmissionDate').textContent = btn.dataset.admissionDate || '—';
         studentLink.href = btn.dataset.studentUrl;
         unassignForm.action = btn.dataset.unassignUrl;
     } else {
         assignLink.href = btn.dataset.assignUrl;
     }
 });
+
+// Deep-link support: /seats/?highlight=42 opens that seat's modal automatically,
+// so clicking a seat number elsewhere in the app jumps straight to its details.
+(function () {
+    const params = new URLSearchParams(window.location.search);
+    const highlight = params.get('highlight');
+    if (!highlight || !/^\d+$/.test(highlight)) return;
+    const target = document.querySelector('.seat-cell[data-seat-number="' + highlight + '"]');
+    if (target) {
+        target.classList.add('seat-highlighted');
+        target.scrollIntoView({ block: 'center', inline: 'center' });
+        target.click();
+    }
+})();
 </script>
 {% endblock %}

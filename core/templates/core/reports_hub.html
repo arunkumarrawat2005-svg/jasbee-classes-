@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Reports Center — {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h3 class="mb-0 fw-bold"><i class="bi bi-file-earmark-bar-graph text-primary"></i> Reports Center</h3>
+    <p class="text-muted small mb-0">Generate, view, and export operational and financial reports.</p>
+</div>
+
+<div class="row g-3">
+    <!-- Student Report -->
+    <div class="col-md-6 col-lg-4">
+        <div class="card card-jc p-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <span class="kpi-icon kpi-icon-primary"><i class="bi bi-people"></i></span>
+                    <h5 class="mb-0 fw-bold">Student Directory Report</h5>
+                </div>
+                <p class="text-muted small mb-3">Complete list of enrolled students, contact info, seat allocations, and payment statuses.</p>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="{% url 'report_students' %}" class="btn btn-outline-primary btn-sm w-100">View Online</a>
+                <a href="{% url 'report_students' %}?export=csv" class="btn btn-outline-secondary btn-sm"><i class="bi bi-download"></i> CSV</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Fee & Dues Report -->
+    <div class="col-md-6 col-lg-4">
+        <div class="card card-jc p-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <span class="kpi-icon kpi-icon-warning"><i class="bi bi-wallet2"></i></span>
+                    <h5 class="mb-0 fw-bold">Fee Cycles &amp; Dues Report</h5>
+                </div>
+                <p class="text-muted small mb-3">Cycle-by-cycle breakdown of fees billed, collections received, and outstanding balances.</p>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="{% url 'report_fees' %}" class="btn btn-outline-primary btn-sm w-100">View Online</a>
+                <a href="{% url 'report_fees' %}?export=csv" class="btn btn-outline-secondary btn-sm"><i class="bi bi-download"></i> CSV</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Collections / Balance Sheet -->
+    <div class="col-md-6 col-lg-4">
+        <div class="card card-jc p-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <span class="kpi-icon kpi-icon-success"><i class="bi bi-cash-coin"></i></span>
+                    <h5 class="mb-0 fw-bold">Payment Collections Sheet</h5>
+                </div>
+                <p class="text-muted small mb-3">Financial ledger of payments received by Cash and Online modes with period filtering.</p>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="{% url 'balance_sheet' %}" class="btn btn-outline-primary btn-sm w-100">View Sheet</a>
+                <a href="{% url 'balance_sheet_export' 'xlsx' %}" class="btn btn-outline-success btn-sm"><i class="bi bi-file-earmark-spreadsheet"></i> Excel</a>
+                <a href="{% url 'balance_sheet_export' 'pdf' %}" class="btn btn-outline-danger btn-sm"><i class="bi bi-file-earmark-pdf"></i> PDF</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Attendance Monthly Report -->
+    <div class="col-md-6 col-lg-4">
+        <div class="card card-jc p-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <span class="kpi-icon kpi-icon-success"><i class="bi bi-calendar-check"></i></span>
+                    <h5 class="mb-0 fw-bold">Attendance Report</h5>
+                </div>
+                <p class="text-muted small mb-3">Student attendance percentages, days present vs absent, and monthly summaries.</p>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="{% url 'attendance:monthly_report' %}" class="btn btn-outline-primary btn-sm w-100">View Report</a>
+                <a href="{% url 'attendance:export_monthly' 'xlsx' %}" class="btn btn-outline-success btn-sm"><i class="bi bi-file-earmark-spreadsheet"></i> Excel</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Seating Plan Export -->
+    <div class="col-md-6 col-lg-4">
+        <div class="card card-jc p-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <span class="kpi-icon kpi-icon-primary"><i class="bi bi-grid-3x3-gap"></i></span>
+                    <h5 class="mb-0 fw-bold">Seating Plan Report</h5>
+                </div>
+                <p class="text-muted small mb-3">Excel spreadsheet of seat layout numbers, grid coordinates, and student occupants.</p>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="{% url 'seat_map' %}" class="btn btn-outline-primary btn-sm w-100">Visual Map</a>
+                <a href="{% url 'seat_plan_export' %}" class="btn btn-outline-success btn-sm"><i class="bi bi-download"></i> Excel</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reminder History Log -->
+    <div class="col-md-6 col-lg-4">
+        <div class="card card-jc p-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <span class="kpi-icon kpi-icon-warning"><i class="bi bi-bell"></i></span>
+                    <h5 class="mb-0 fw-bold">Reminder Audit Log</h5>
+                </div>
+                <p class="text-muted small mb-3">Detailed log of sent, failed, and skipped fee reminder email notifications.</p>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="{% url 'reminder_log' %}" class="btn btn-outline-primary btn-sm w-100">View Log</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

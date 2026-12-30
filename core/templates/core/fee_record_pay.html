@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Pay Now — {{ record.student.name }} — {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<a href="{% url 'student_detail' record.student.student_id %}" class="btn btn-sm btn-link ps-0 mb-2"><i class="bi bi-arrow-left"></i> Back to {{ record.student.name }}</a>
+<h3 class="mb-4">Pay now — {{ record.cycle_start|date:"F Y" }}</h3>
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card card-jc p-4">
+            <div class="row text-center mb-4">
+                <div class="col-4">
+                    <div class="text-muted small">Fee</div>
+                    <div class="fw-semibold">₹{{ record.fee_amount }}</div>
+                </div>
+                <div class="col-4">
+                    <div class="text-muted small">Paid</div>
+                    <div class="fw-semibold">₹{{ record.paid_amount }}</div>
+                </div>
+                <div class="col-4">
+                    <div class="text-muted small">Due</div>
+                    <div class="fw-semibold text-danger">₹{{ record.due_amount }}</div>
+                </div>
+            </div>
+            <form method="post" novalidate>
+                {% csrf_token %}
+                {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+
+                <div class="mb-3">
+                    <label class="form-label">{{ form.amount.label }} <span class="text-danger">*</span></label>
+                    {{ form.amount }}
+                    {% if form.amount.errors %}<div class="text-danger small">{{ form.amount.errors|join:", " }}</div>{% endif %}
+                </div>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">{{ form.method.label }}</label>
+                        {{ form.method }}
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">{{ form.payment_date.label }}</label>
+                        {{ form.payment_date }}
+                    </div>
+                </div>
+                <div class="mb-4">
+                    <label class="form-label">{{ form.reference_note.label }}</label>
+                    {{ form.reference_note }}
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-check-circle"></i> Record payment
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

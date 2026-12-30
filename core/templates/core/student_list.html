@@ -1,80 +1,162 @@
 {% extends "base.html" %}
 {% block title %}Students — {{ SITE_NAME }}{% endblock %}
+
 {% block content %}
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-    <h3 class="mb-0">Students</h3>
+    <div>
+        <h3 class="mb-0 fw-bold">Students Directory</h3>
+        <p class="text-muted small mb-0">Total Enrolled: {{ total_count }} student(s)</p>
+    </div>
     <div class="d-flex gap-2">
         <a href="{% url 'export_students' %}" class="btn btn-outline-secondary btn-sm">
-            <i class="bi bi-download"></i> Export all (CSV)
+            <i class="bi bi-download"></i> Export All (CSV)
         </a>
         <a href="{% url 'student_create' %}" class="btn btn-primary btn-sm">
-            <i class="bi bi-plus-lg"></i> Add student
+            <i class="bi bi-plus-lg"></i> Add New Student
         </a>
     </div>
 </div>
 
-<form method="get" class="row g-2 mb-3">
-    <div class="col-12 col-md-4">
-        {{ form.q }}
-    </div>
-    <div class="col-6 col-md-3">
-        {{ form.status }}
-    </div>
-    <div class="col-auto">
-        <button type="submit" class="btn btn-outline-primary"><i class="bi bi-search"></i> Search</button>
-    </div>
-</form>
+{% if fee_status == 'due' %}
+<div class="alert alert-warning d-flex justify-content-between align-items-center py-2">
+    <span><i class="bi bi-funnel"></i> Showing active students with outstanding dues.</span>
+    <a href="{% url 'student_list' %}" class="btn btn-sm btn-outline-warning">Clear Filter</a>
+</div>
+{% elif fee_status == 'paid' %}
+<div class="alert alert-success d-flex justify-content-between align-items-center py-2">
+    <span><i class="bi bi-funnel"></i> Showing active students who are fully paid.</span>
+    <a href="{% url 'student_list' %}" class="btn btn-sm btn-outline-success">Clear Filter</a>
+</div>
+{% elif fee_status == 'overdue' %}
+<div class="alert alert-danger d-flex justify-content-between align-items-center py-2">
+    <span><i class="bi bi-funnel"></i> Showing students with overdue fee cycles.</span>
+    <a href="{% url 'student_list' %}" class="btn btn-sm btn-outline-danger">Clear Filter</a>
+</div>
+{% endif %}
 
-<div class="card card-jc">
+<div class="card card-jc p-3 mb-4">
+    <form method="get" class="row g-2 align-items-center">
+        <div class="col-12 col-md-4">
+            {{ form.q }}
+        </div>
+        <div class="col-6 col-md-2">
+            {{ form.status }}
+        </div>
+        <div class="col-6 col-md-2">
+            {{ form.fee_status }}
+        </div>
+        <div class="col-12 col-md-3">
+            <select name="sort" class="form-select" onchange="this.form.submit()">
+                <option value="">Sort by…</option>
+                <optgroup label="Name / ID">
+                    <option value="name" {% if sort == "name" %}selected{% endif %}>Name (A–Z)</option>
+                    <option value="-name" {% if sort == "-name" %}selected{% endif %}>Name (Z–A)</option>
+                    <option value="student_id" {% if sort == "student_id" %}selected{% endif %}>Student ID (A–Z)</option>
+                    <option value="seat" {% if sort == "seat" %}selected{% endif %}>Seat Number (Low–High)</option>
+                </optgroup>
+                <optgroup label="Enrollment">
+                    <option value="joined_date" {% if sort == "joined_date" %}selected{% endif %}>Admission Date (Oldest)</option>
+                    <option value="-joined_date" {% if sort == "-joined_date" %}selected{% endif %}>Admission Date (Newest)</option>
+                </optgroup>
+                <optgroup label="Fees">
+                    <option value="due_amount" {% if sort == "due_amount" %}selected{% endif %}>Due Amount (Low–High)</option>
+                    <option value="-due_amount" {% if sort == "-due_amount" %}selected{% endif %}>Due Amount (High–Low)</option>
+                    <option value="paid_amount" {% if sort == "paid_amount" %}selected{% endif %}>Paid Amount (High–Low)</option>
+                </optgroup>
+            </select>
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-search"></i></button>
+        </div>
+    </form>
+</div>
+
+<div class="card card-jc p-3">
     <div class="table-responsive">
-        <table class="table table-jc table-hover align-middle mb-0">
+        <table class="table table-hover align-middle mb-0">
             <thead>
                 <tr>
-                    <th>Student ID</th>
-                    <th>Name</th>
-                    <th class="d-none d-md-table-cell">Phone</th>
-                    <th class="d-none d-lg-table-cell">Father's name</th>
-                    <th class="d-none d-lg-table-cell">Father's phone</th>
-                    <th>Due</th>
+                    <th>Student</th>
+                    <th>Contact</th>
+                    <th>Seat</th>
+                    <th>Default Fee</th>
+                    <th>Total Due</th>
                     <th>Status</th>
-                    <th></th>
+                    <th>Enrollment</th>
+                    <th class="text-end">Actions</th>
                 </tr>
             </thead>
             <tbody>
                 {% for s in students %}
                 <tr>
-                    <td>{{ s.student_id }}</td>
-                    <td>{{ s.name }}</td>
-                    <td class="d-none d-md-table-cell">{{ s.phone_number }}</td>
-                    <td class="d-none d-lg-table-cell">{{ s.father_name }}</td>
-                    <td class="d-none d-lg-table-cell">{{ s.father_phone_number }}</td>
                     <td>
-                        {% if s.amount_due > 0 %}
-                            <span class="badge bg-warning text-dark">₹{{ s.amount_due }}</span>
+                        <div class="d-flex align-items-center gap-2">
+                            {% if s.photo_thumbnail %}
+                                <img src="{{ s.photo_thumbnail.url }}" class="rounded-circle" style="width:36px;height:36px;object-fit:cover;">
+                            {% else %}
+                                <i class="bi bi-person-circle fs-3 text-secondary"></i>
+                            {% endif %}
+                            <div>
+                                <a href="{% url 'student_detail' s.student_id %}{% if current_query_string %}?from_query={{ current_query_string|urlencode }}{% endif %}" class="fw-semibold text-decoration-none">
+                                    {{ s.name }}
+                                </a>
+                                <div class="small text-muted">{{ s.student_id }}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="small">
+                        <div>{{ s.phone_number }}</div>
+                        <div class="text-muted">{{ s.father_name }}{% if s.father_phone_number %} ({{ s.father_phone_number }}){% endif %}</div>
+                    </td>
+                    <td>
+                        {% if s.seat_assignment %}
+                            <a href="{% url 'seat_map' %}?highlight={{ s.seat_assignment.seat.seat_number }}" class="badge bg-primary text-decoration-none">
+                                Seat #{{ s.seat_assignment.seat.seat_number }}
+                            </a>
                         {% else %}
-                            <span class="badge bg-success">Paid up</span>
+                            <span class="text-muted small">—</span>
                         {% endif %}
+                    </td>
+                    <td class="small">₹{{ s.default_monthly_fee }}</td>
+                    <td>
+                        {% if s.total_outstanding_due > 0 %}
+                            <span class="badge bg-warning text-dark fs-6">₹{{ s.total_outstanding_due }}</span>
+                        {% else %}
+                            <span class="badge bg-success">Paid</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="badge {% if s.payment_status == 'PAID' %}bg-success{% elif s.payment_status == 'OVERDUE' %}bg-danger{% else %}bg-warning text-dark{% endif %}">
+                            {{ s.get_payment_status_display }}
+                        </span>
                     </td>
                     <td>
                         {% if s.is_active %}
                             <span class="badge bg-success">Active</span>
                         {% else %}
-                            <span class="badge bg-secondary">Left</span>
+                            <span class="badge bg-secondary">Inactive</span>
                         {% endif %}
                     </td>
-                    <td class="text-nowrap">
-                        <a href="{% url 'student_detail' s.student_id %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-eye"></i></a>
-                        <a href="{% url 'student_edit' s.student_id %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
-                        <a href="{% url 'student_delete' s.student_id %}" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></a>
+                    <td class="text-end text-nowrap">
+                        <a href="{% url 'student_payment_page' s.student_id %}" class="btn btn-sm btn-success" title="Record Payment">
+                            <i class="bi bi-cash-coin"></i> Pay
+                        </a>
+                        <a href="{% url 'student_detail' s.student_id %}{% if current_query_string %}?from_query={{ current_query_string|urlencode }}{% endif %}" class="btn btn-sm btn-outline-primary" title="View Profile">
+                            <i class="bi bi-eye"></i>
+                        </a>
+                        <a href="{% url 'student_edit' s.student_id %}" class="btn btn-sm btn-outline-secondary" title="Edit Student">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                        <a href="{% url 'student_delete' s.student_id %}" class="btn btn-sm btn-outline-danger" title="Delete Student">
+                            <i class="bi bi-trash"></i>
+                        </a>
                     </td>
                 </tr>
                 {% empty %}
-                <tr><td colspan="8" class="text-center text-muted py-4">No students found.</td></tr>
+                <tr><td colspan="8" class="text-center text-muted py-4">No students found matching current filters.</td></tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
 </div>
-
-{% include "core/_pagination.html" %}
 {% endblock %}
